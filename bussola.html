@@ -691,11 +691,18 @@ function habitStreak(h){
   while(habitDoneOn(h,d)){ s++; d=addDays(d,-1); } return s;
 }
 function habitWeek(h){ let c=0; for(let i=0;i<7;i++) if(habitDoneOn(h,addDays(today(),-i))) c++; return c; }
-function monthsUntil(dstr){ const d=parse(dstr); if(!d) return null; const days=(d-today())/864e5; return Math.max(days/30.44, 0); }
+/* quantas vezes dá para guardar até o prazo: hoje e depois uma vez por mês, no mesmo dia, até a data limite.
+   ex.: hoje 29/11, prazo 15/01 → 29/11 e 29/12 = 2 vezes. prazo vencido → -1 */
+function monthsUntil(dstr){ const d=parse(dstr); if(!d) return null; const t=today(); if(d<t) return -1;
+  let n=(d.getFullYear()-t.getFullYear())*12+(d.getMonth()-t.getMonth()); if(d.getDate()>=t.getDate()) n++; return Math.max(n,1); }
 
 const EV_TYPES = {aniversario:{ic:"🎂",nome:"Aniversário"},casamento:{ic:"💍",nome:"Casamento"},viagem:{ic:"✈️",nome:"Viagem"},consulta:{ic:"🩺",nome:"Consulta"},festa:{ic:"🥳",nome:"Festa"},outro:{ic:"📌",nome:"Outro"}};
 
 /* todos os prazos num só lugar: eventos, tarefas, metas e dia de compras */
+/* início › contagem regressiva: vai para a seção e já abre o item tocado, para escolher o que fazer */
+window.openFromHome=(sec,kind,id)=>{ location.hash=sec; if(!id) return;
+  const f={meta:"goalDetail",tarefa:"taskDetail",parcela:"debtDetail",evento:"eventDetail"}[kind];
+  setTimeout(()=>{ try{ if(f&&window[f]) window[f](id); }catch(e){} },120); };
 function upcoming(){
   const out=[];
   S.eventos.items.forEach(e=>{
@@ -703,7 +710,7 @@ function upcoming(){
     let extra="";
     if(e.type==="aniversario" && e.yearly && e.date){ const by=parse(e.date).getFullYear(); if(by>1900 && by<n.getFullYear()) extra=" · faz "+(n.getFullYear()-by)+" anos"; }
     if(e.type==="casamento" && e.yearly && e.date){ const by=parse(e.date).getFullYear(); if(by<n.getFullYear()) extra=" · "+(n.getFullYear()-by)+" anos de casados"; }
-    out.push({ic:(EV_TYPES[e.type]||EV_TYPES.outro).ic, title:e.name, meta:(EV_TYPES[e.type]||EV_TYPES.outro).nome+extra, date:n, kind:"evento", link:"#eventos"});
+    out.push({id:e.id,ic:(EV_TYPES[e.type]||EV_TYPES.outro).ic, title:e.name, meta:(EV_TYPES[e.type]||EV_TYPES.outro).nome+extra, date:n, kind:"evento", link:"#eventos"});
   });
   S.tarefas.items.filter(t=>!t.done && t.due).forEach(t=>out.push({ic:"✅",title:t.title,meta:"Tarefa",date:parse(t.due),kind:"tarefa",link:"#tarefas",id:t.id}));
   S.metas.items.filter(g=>!g.bought && g.deadline).forEach(g=>{ const pct=g.target? Math.min(100,Math.round(g.saved/g.target*100)):0; out.push({ic:"🎯",title:g.name,meta:"Meta de compra · "+pct+"% guardado",date:parse(g.deadline),kind:"meta",link:"#metas",id:g.id}); });
@@ -984,7 +991,7 @@ window.debtDetail=id=>{ const i=S.patrimonio.items.find(x=>x.id===id); if(!i) re
 window.goalDetail=id=>{ const g=S.metas.items.find(x=>x.id===id); if(!g) return closeModal(); const dl=parse(g.deadline); const falta=Math.max(g.target-g.saved,0); const m=monthsUntil(g.deadline);
   detailModal({icon:esc(g.icon||"🛍️"),title:esc(g.name),sub:g.bought?"Comprado":"Meta de compra",edit:`goalForm('${id}')`,del:`askDel('metas','${id}')`,
     rows:[["Valor",`<span class="money">${brl(g.target)}</span>`],!g.bought?["Guardado",`<span class="money">${brl(g.saved)}</span> (${g.target?Math.round(g.saved/g.target*100):0}%)`]:null,!g.bought?["Falta",`<span class="money">${brl(falta)}</span>`]:null,
-      dl&&!g.bought?["Prazo",`${fmtDate(dl)} · faltam ${countdown(dl).main}`]:null,dl&&!g.bought&&falta>0&&m>0.5?["Guardar por mês",`<span class="money">${brl(falta/m)}</span>`]:null,
+      dl&&!g.bought?["Prazo",`${fmtDate(dl)} · faltam ${countdown(dl).main}`]:null,dl&&!g.bought&&falta>0&&m>0.5?["Guardar por mês",`<span class="money">${brl(falta/m)}</span> · ${m===1?"1 vez (até o prazo)":m+" vezes até o prazo"}`]:null,
       g.bought?["Comprado em",fmtDate(parse(g.boughtDate))]:null,g.bought&&g.pay?["Pagamento",esc(payTxt(g.pay))]:null],
     body:(g.deposits||[]).length?`<div class="small muted" style="margin:10px 0 4px">Histórico</div>${g.deposits.slice().reverse().slice(0,8).map(d=>`<div class="dt-r"><span>${fmtDate(parse(d.date))}</span><b class="money ${d.amount<0?"neg":"pos"}">${d.amount<0?"−":"+"}${brl(Math.abs(d.amount))}</b></div>`).join("")}`:"",
     actions:g.bought?`<button class="btn sm" onclick="closeModal();unbuy('${id}')">Desfazer compra</button>`:`<button class="btn sm pri" onclick="depositForm('${id}')">+ Guardar</button><button class="btn sm" onclick="depositForm('${id}',true)">− Retirar</button><button class="btn sm navy" onclick="buyGoal('${id}')">🛍️ Comprei</button>`});
@@ -1020,7 +1027,7 @@ views.inicio = () => {
   const doneRecent=doneLog(iso(addDays(t,-6)),iso(t));
   const cdRow=x=>{ const c=countdown(x.date); const late=c.days<0;
     const act=x.kind==="tarefa"?`<button class="btn sm" onclick="event.stopPropagation();toggleTask('${x.id}');toast('Tarefa concluída ✓')" title="Marcar como feita">✓ Feita</button>`:x.kind==="parcela"?`<button class="btn sm pri" onclick="event.stopPropagation();payDebt('${x.id}')">Pagar</button>`:x.kind==="meta"?`<button class="btn sm" onclick="event.stopPropagation();depositForm('${x.id}')">+ Guardar</button>`:"";
-    return `<div class="item click cd-row" onclick="location.hash='${x.link.slice(1)}'"><div class="ev-ic">${x.ic}</div><div class="grow"><span class="pill ${late?"bad":c.cls}">${late?"atrasada "+c.main:c.days===0?c.main:"faltam "+c.main}</span><div class="t">${esc(x.title)}</div><div class="m">${fmtDate(x.date)} · ${esc(x.meta)}</div></div>${act}</div>`; };
+    return `<div class="item click cd-row" onclick="openFromHome('${x.link.slice(1)}','${x.kind}','${x.id||""}')"><div class="ev-ic">${x.ic}</div><div class="grow"><span class="pill ${late?"bad":c.cls}">${late?"atrasada "+c.main:c.days===0?c.main:"faltam "+c.main}</span><div class="t">${esc(x.title)}</div><div class="m">${fmtDate(x.date)} · ${esc(x.meta)}</div></div>${act}</div>`; };
   const QA=[["💰","Guardar dinheiro","location.hash='metas'"],["💳","Pagar parcela","location.hash='patrimonio'"],["✅","Nova tarefa","taskForm()"],["🛒","Item na lista","shopForm()"],["📖","Importar receita","importRecipe()"],["📝","Nova nota","noteForm()"],["🎂","Novo evento","eventForm()"],["🎯","Nova meta","goalForm()"]];
   return `
   <div class="hero">
@@ -1113,7 +1120,7 @@ views.metas = () => {
           <div class="row wrap" style="gap:6px;margin-top:8px">${asset?`<span class="pill acc">🏠 No patrimônio: ${esc(CATS_A[asset.cat]||"")}</span>`:`<span class="pill">Sem patrimônio</span>`}${debt?`<span class="pill ${debt.status==="quitada"?"good":"warn"}">${debt.status==="quitada"?"Parcelas quitadas":"Parcelas: "+(+debt.paid||0)+"/"+debt.n+" pagas"}</span>`:""}</div></div>`
       :`<div class="bar" style="height:10px;margin-top:14px"><i style="width:${pct}%"></i></div>
       <div class="row between" style="margin-top:8px;font-size:13.5px"><span class="money"><b>${brl(g.saved)}</b> de ${brl(g.target)}</span><span class="money" style="color:var(--text-2)">falta ${brl(falta)}</span></div>
-      ${dl && falta>0 && m>0.5?`<div class="small" style="color:var(--text-2);margin-top:6px">💡 Guarde ${brl(falta/m)}/mês para chegar no prazo.</div>`:""}
+      ${dl && falta>0 && m>0.5?`<div class="small" style="color:var(--text-2);margin-top:6px">💡 Guarde ${brl(falta/m)}/mês (${m===1?"1 vez":m+" vezes"}) para chegar no prazo.</div>`:""}
       ${dl && falta>0 && m<=0.5 && m>=0?`<div class="small" style="color:var(--warn);margin-top:6px">⚠️ Prazo muito próximo — faltam ${brl(falta)}.</div>`:""}`}
       <div class="row wrap" style="margin-top:14px;gap:6px">${g.bought?`<button class="btn sm" onclick="event.stopPropagation();unbuy('${g.id}')">Desfazer compra</button>`:`<button class="btn sm pri" onclick="event.stopPropagation();depositForm('${g.id}')">+ Guardar</button><button class="btn sm" onclick="event.stopPropagation();depositForm('${g.id}',true)">− Retirar</button><button class="btn sm navy" onclick="event.stopPropagation();buyGoal('${g.id}')">🛍️ Comprei</button>`}</div>
       ${(g.deposits||[]).length?`<details style="margin-top:10px;font-size:13px;color:var(--text-2)" onclick="event.stopPropagation()"><summary style="cursor:pointer">Histórico (${g.deposits.length})</summary>${g.deposits.slice().reverse().slice(0,12).map(d=>`<div class="row between" style="padding:3px 0"><span>${fmtDate(parse(d.date))}</span><span class="money ${d.amount<0?"neg":"pos"}">${d.amount<0?"−":"+"}${brl(Math.abs(d.amount))}</span></div>`).join("")}</details>`:""}
