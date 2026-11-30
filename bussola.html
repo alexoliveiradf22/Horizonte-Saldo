@@ -1272,7 +1272,7 @@ views.compras = () => {
   const lowN=c.items.filter(isLow).length;
   const last=c.history[c.history.length-1];
 
-  const head=`<div class="ph"><div><h1>🛒 Compras e estoque</h1><p class="sub">Controle o que tem em casa. O que fica abaixo do mínimo entra sozinho na lista.</p></div></div>
+  const head=`<div class="ph"><div><h1>🛒 Compras e estoque</h1><p class="sub">Controle o que tem em casa. O que fica abaixo do mínimo entra sozinho na lista.</p></div><div class="acts"><button class="btn" onclick="shareList()">📤 Compartilhar lista</button></div></div>
   <div class="grid g4" style="margin-bottom:16px">
     <div class="card kpi kpi-wide"><div class="lbl">Pessoas na casa</div>
       <div class="ppl"><span>🧑 Adultos</span><span class="row" style="gap:6px"><button class="btn sm" onclick="setPpl('adults',-1)" aria-label="Menos adultos">−</button><b>${adults()}</b><button class="btn sm" onclick="setPpl('adults',1)" aria-label="Mais adultos">+</button></span></div>
@@ -2120,6 +2120,52 @@ function inject(col,id){ const m=document.querySelector("#modal"); if(!m||m.quer
 const st=document.createElement("style"); st.textContent=`.anx-box{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.anx-box.busy{opacity:.55;pointer-events:none}
 .anx-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.anx-r{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 .anx-n{flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.anx-n small{font-weight:400;color:var(--muted)}`; document.head.appendChild(st);
+})();
+</script><script>/* ================= compartilhar a lista de compras =================
+   texto: manda pelo WhatsApp (ou outro app do celular) ou copia.
+   link: página que qualquer pessoa abre sem login, marca o que já pegou, e o app recebe as marcações. */
+(function(){
+const hasSrv=()=>!!(typeof HZP!=="undefined"&&HZP&&typeof HZP.api==="function");
+function qtyTxt(i){ return packSize(i)?`${buyPacks(i)} pct (${qfmt(buyAmount(i))} ${i.unit})`:`${qfmt(buyQty(i))} ${i.unit}`; }
+function items(){ normShop(); return shopList().map(i=>({id:i.id,nome:i.name,qtd:qtyTxt(i),cat:i.cat||"Geral",cart:!!i.cart})); }
+function texto(){ const L=items(), g={}; L.forEach(i=>{(g[i.cat]=g[i.cat]||[]).push(i)});
+  let t=`🛒 *Lista de compras* (${fmtDateShort(today())})\n`; Object.keys(g).forEach(c=>{ t+=`\n*${c}*\n`+g[c].map(i=>`${i.cart?"✅":"▫️"} ${i.nome} — ${i.qtd}`).join("\n")+"\n"; });
+  const tot=shopList().reduce((a,i)=>a+buyCost(i),0); if(tot>0) t+=`\nTotal estimado: ${brl(tot)}`; return t.trim(); }
+async function copy(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} a.remove(); return ok; } }
+window.shareText=async(via)=>{ const t=texto(); if(!shopList().length){ toast("A lista está vazia"); return; }
+  if(via==="zap"){ window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank"); return; }
+  if(via==="sys"&&navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+  toast(await copy(t)?"Lista copiada ✓ é só colar":"Não consegui copiar"); };
+async function publish(silent){ if(!hasSrv()) return null; const r=await HZP.api("listaPublicar",{token:HZP.token(),titulo:"Lista de compras",itens:items()});
+  if(!r||!r.ok){ if(!silent) toast((r&&r.erro)||"Não consegui criar o link"); return null; }
+  S.compras.share={id:r.id,url:r.url}; lsSet("compras",S.compras); return r; }
+window.shareLink=async(via)=>{ if(!hasSrv()){ toast("O link precisa do servidor (abra a Bússola pelo Horizonte)"); return; }
+  toast("Preparando o link…"); const r=await publish(false); if(!r) return; save("compras");
+  const msg=`🛒 Lista de compras — abra e marque o que já pegou:\n${r.url}`;
+  if(via==="zap") window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+  else if(via==="sys"&&navigator.share){ try{ await navigator.share({text:msg}); }catch(e){} }
+  else toast(await copy(r.url)?"Link copiado ✓":"Link: "+r.url);
+  shareList(); };
+window.shareStop=async()=>{ if(!confirm("Parar de compartilhar? O link antigo deixa de funcionar.")) return;
+  if(hasSrv()) await HZP.api("listaParar",{token:HZP.token()}); delete S.compras.share; save("compras"); toast("Compartilhamento parado"); shareList(); };
+window.shareList=()=>{ const sh=S.compras.share, n=shopList().length, srv=hasSrv();
+  openModal(`<div class="dt-h"><div class="ev-ic">📤</div><div class="dt-t"><b>Compartilhar lista</b><span>${plural(n,"item","itens")} na lista</span></div><div class="dt-ic"><button class="ic-btn" onclick="closeModal()" aria-label="Fechar">✕</button></div></div>
+  <div class="small muted" style="margin:6px 0 8px">Como texto: uma cópia da lista para mandar por mensagem.</div>
+  <div class="dt-acts" style="margin-bottom:14px"><button class="btn sm pri" onclick="shareText('zap')">WhatsApp</button>${navigator.share?`<button class="btn sm" onclick="shareText('sys')">Outros apps</button>`:""}<button class="btn sm" onclick="shareText('copy')">Copiar texto</button></div>
+  <div class="small muted" style="margin:6px 0 8px">Por link: a pessoa abre no celular sem login, vê a lista sempre atualizada e marca o que já pegou — as marcações aparecem aqui no app.</div>
+  ${srv?(sh?`<div class="dt-rows"><div class="dt-r"><span>Link ativo</span><b style="word-break:break-all;font-weight:500;font-size:13px">${esc(sh.url)}</b></div></div>
+    <div class="dt-acts"><button class="btn sm pri" onclick="shareLink('zap')">Enviar link no WhatsApp</button>${navigator.share?`<button class="btn sm" onclick="shareLink('sys')">Outros apps</button>`:""}<button class="btn sm" onclick="shareLink('copy')">Copiar link</button><button class="btn sm" onclick="shareStop()">Parar</button></div>`
+    :`<div class="dt-acts"><button class="btn sm pri" onclick="shareLink('zap')">Criar link e enviar no WhatsApp</button><button class="btn sm" onclick="shareLink('copy')">Criar e copiar link</button></div>`)
+   :`<div class="small" style="color:var(--warn)">O link só funciona com a Bússola aberta pelo Horizonte (servidor).</div>`}`,null); };
+
+/* mantém o link atualizado quando a lista muda e traz as marcações de quem recebeu */
+let tPub=0; const _save=save; save=function(sec){ const r=_save.apply(this,arguments); if(sec==="compras"&&S.compras.share&&hasSrv()){ clearTimeout(tPub); tPub=setTimeout(()=>publish(true),1500); } return r; };
+let lastPull=0;
+async function pull(){ if(!S.compras||!S.compras.share||!hasSrv()||Date.now()-lastPull<8000) return; lastPull=Date.now();
+  try{ const r=await HZP.api("listaMarcas",{token:HZP.token()}); if(!r||!r.ok) return; if(!r.id){ delete S.compras.share; return; }
+    let ch=0; shopList().forEach(i=>{ const m=!!r.marcas[i.id]; if(m&&!i.cart){ i.cart=true; ch++; } }); if(ch){ _save("compras"); toast(plural(ch,"item marcado","itens marcados")+" pela lista compartilhada ✓"); if(location.hash.replace("#","")==="compras") render(); } }catch(e){} }
+setInterval(()=>{ if(location.hash.replace("#","")==="compras"&&!document.hidden) pull(); },10000);
+window.addEventListener("hashchange",()=>{ if(location.hash.replace("#","")==="compras"){ lastPull=0; pull(); } });
 })();
 </script><script>/* ícone do horizonte igual ao do app: saldos de hoje + 8 dias */
 (function(){var last='';function upd(){var H=null;try{H=window.parent&&window.parent!==window&&window.parent.HZ}catch(e){}
