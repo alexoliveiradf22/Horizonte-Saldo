@@ -700,6 +700,13 @@ const EV_TYPES = {aniversario:{ic:"🎂",nome:"Aniversário"},casamento:{ic:"�
 
 /* todos os prazos num só lugar: eventos, tarefas, metas e dia de compras */
 /* início › contagem regressiva: vai para a seção e já abre o item tocado, para escolher o que fazer */
+/* início › feito recentemente: abre a aba certa (ex.: Comprados) e o item tocado */
+window.openDone=(sec,kind,id)=>{
+  if(kind==="meta"){ const g=S.metas.items.find(x=>x.id===id); if(g) metaTab=g.bought?"compradas":"abertas"; }
+  if(kind==="tarefa"){ const t=S.tarefas.items.find(x=>x.id===id); if(t&&t.done&&typeof taskTab!=="undefined") taskTab="feitas"; }
+  if(location.hash.replace("#","")===sec) render(); else location.hash=sec; if(!id) return;
+  const f={meta:"goalDetail",tarefa:"taskDetail",divida:"debtDetail",habito:"habitDetail"}[kind];
+  setTimeout(()=>{ try{ if(f&&window[f]) window[f](id); }catch(e){} },150); };
 window.openFromHome=(sec,kind,id)=>{ location.hash=sec; if(!id) return;
   const f={meta:"goalDetail",tarefa:"taskDetail",parcela:"debtDetail",evento:"eventDetail"}[kind];
   setTimeout(()=>{ try{ if(f&&window[f]) window[f](id); }catch(e){} },120); };
@@ -813,11 +820,11 @@ function tickClock(){ const now=new Date(); const t=now.toLocaleTimeString("pt-B
   const d=iso(today()); if(d!==tickClock.day){ const first=!tickClock.day; tickClock.day=d; if(!first){ calView=null; setHello(); render(); } } }
 
 /* o que já foi feito, com a data */
-function doneLog(from,to){ const out=[]; const inR=d=>d&&d>=from&&d<=to; const add=(d,ic,txt,link)=>{ if(inR(d)) out.push({date:d,ic,txt,link}); };
-  S.tarefas.items.filter(x=>x.done&&x.doneAt).forEach(x=>add(x.doneAt,"✅","Tarefa feita: "+x.title,"tarefas"));
-  S.patrimonio.items.filter(i=>i.kind==="divida").forEach(i=>{ (i.payments||[]).forEach(p=>add(p.date,"💳",(i.mode==="parcelado"?(p.n>1?p.n+" parcelas pagas":"Parcela paga"):"Pagamento")+": "+i.name+" ("+brl(p.amount)+")","patrimonio")); if(i.status==="quitada") add(i.quitDate,"🏁","Dívida quitada: "+i.name,"patrimonio"); });
-  S.habitos.items.forEach(h=>Object.keys(h.log||{}).forEach(d=>add(d,h.icon||"🔥","Hábito: "+h.name,"habitos")));
-  S.metas.items.forEach(g=>{ (g.deposits||[]).forEach(dp=>add(dp.date,"💰",(dp.amount<0?"Retirou ":"Guardou ")+brl(Math.abs(dp.amount))+" — "+g.name,"metas")); if(g.bought) add(g.boughtDate,"🛍️","Comprou: "+g.name,"metas"); });
+function doneLog(from,to){ const out=[]; const inR=d=>d&&d>=from&&d<=to; const add=(d,ic,txt,link,kind,id)=>{ if(inR(d)) out.push({date:d,ic,txt,link,kind,id}); };
+  S.tarefas.items.filter(x=>x.done&&x.doneAt).forEach(x=>add(x.doneAt,"✅","Tarefa feita: "+x.title,"tarefas","tarefa",x.id));
+  S.patrimonio.items.filter(i=>i.kind==="divida").forEach(i=>{ (i.payments||[]).forEach(p=>add(p.date,"💳",(i.mode==="parcelado"?(p.n>1?p.n+" parcelas pagas":"Parcela paga"):"Pagamento")+": "+i.name+" ("+brl(p.amount)+")","patrimonio","divida",i.id)); if(i.status==="quitada") add(i.quitDate,"🏁","Dívida quitada: "+i.name,"patrimonio","divida",i.id); });
+  S.habitos.items.forEach(h=>Object.keys(h.log||{}).forEach(d=>add(d,h.icon||"🔥","Hábito: "+h.name,"habitos","habito",h.id)));
+  S.metas.items.forEach(g=>{ (g.deposits||[]).forEach(dp=>add(dp.date,"💰",(dp.amount<0?"Retirou ":"Guardou ")+brl(Math.abs(dp.amount))+" — "+g.name,"metas","meta",g.id)); if(g.bought) add(g.boughtDate,"🛍️","Comprou: "+g.name,"metas","meta",g.id); });
   (S.compras.history||[]).forEach(hh=>add(hh.date,"🛒","Compra feita: "+plural(hh.items||0,"item","itens")+" · "+brl(hh.total),"compras"));
   (S.cardapio.cooked||[]).forEach(c=>add(c.date,"🍳","Preparou: "+c.name,"cardapio"));
   return out.sort((a,b)=>b.date.localeCompare(a.date)); }
@@ -1049,7 +1056,7 @@ views.inicio = () => {
         <div class="item"><div class="grow"><div class="t">Parcelas por mês</div><div class="m">${plural(debts.length,"dívida parcelada","dívidas parceladas")}</div></div><b class="money ${monthly?"neg":""}" style="font-size:16px">${brl(monthly)}</b></div>
       </div></div>
     <div class="card"><div class="card-h"><h2>✅ Feito recentemente</h2><span class="small muted">7 dias</span></div>
-      ${doneRecent.length?Object.entries(doneRecent.reduce((a,x)=>{(a[x.date]=a[x.date]||[]).push(x);return a;},{})).map(([d,l])=>`<div class="cat-h cat-line" style="margin-top:10px"><span>${dayLabel(d)}</span><span>${parse(d).getDate()}/${parse(d).getMonth()+1}</span></div>${l.map(x=>`<div class="done-it click" onclick="location.hash='${x.link}'"><span>${esc(x.ic)}</span><span>${esc(x.txt)}</span></div>`).join("")}`).join(""):`<div class="empty">Quando você concluir tarefas, pagar parcelas, marcar hábitos ou guardar dinheiro, aparece aqui com a data.</div>`}</div>
+      ${doneRecent.length?Object.entries(doneRecent.reduce((a,x)=>{(a[x.date]=a[x.date]||[]).push(x);return a;},{})).map(([d,l])=>`<div class="cat-h cat-line" style="margin-top:10px"><span>${dayLabel(d)}</span><span>${parse(d).getDate()}/${parse(d).getMonth()+1}</span></div>${l.map(x=>`<div class="done-it click" onclick="openDone('${x.link}','${x.kind||""}','${x.id||""}')"><span>${esc(x.ic)}</span><span>${esc(x.txt)}</span></div>`).join("")}`).join(""):`<div class="empty">Quando você concluir tarefas, pagar parcelas, marcar hábitos ou guardar dinheiro, aparece aqui com a data.</div>`}</div>
     <div class="card"><div class="card-h"><h2>🎯 Metas — guardado × falta</h2></div>
       ${goalsOpen.length? `<div class="chart-box" style="height:${Math.max(150,goalsOpen.length*40+40)}px"><canvas id="chGoals"></canvas></div><div class="legend"><span><i style="background:var(--s3)"></i>Guardado</span><span><i style="background:var(--surface-2);border:1px solid var(--line)"></i>Falta</span></div>`:`<div class="empty">Nenhuma meta aberta.</div>`}</div>
     <div class="card"><div class="card-h"><h2>💳 Próximas parcelas</h2><a class="btn sm ghost" href="#patrimonio">Ver</a></div>
