@@ -2020,6 +2020,87 @@ document.head.appendChild(st);
 function start(){walk(document.body);new MutationObserver(run).observe(document.body,{childList:true,subtree:true,characterData:true})}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
+</script><script>/* ================= anexos: foto ou PDF ligados a um bem, dívida ou compra =================
+   fotos viram um PDF (uma foto por página) antes de guardar.
+   com o servidor: o PDF vai para o Google Drive do dono do servidor (pasta "Bússola - Anexos")
+   e o item guarda só o código do arquivo. sem servidor: o PDF fica guardado no próprio item. */
+(function(){
+const MAXL=1600, QUAL=0.72;
+const hasSrv=()=>!!(typeof HZP!=="undefined"&&HZP&&typeof HZP.api==="function");
+function findItem(col,id){ return (S[col]&&S[col].items||[]).find(x=>x.id===id); }
+function loadImg(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ok(im)}; im.onerror=()=>no(new Error("não consegui abrir a foto")); im.src=u; }); }
+async function toJpeg(file){ const im=await loadImg(file); let w=im.naturalWidth,h=im.naturalHeight; const k=Math.min(1,MAXL/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
+  const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
+  const b64=c.toDataURL("image/jpeg",QUAL).split(",")[1]; const bin=atob(b64), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return {w,h,data:u8}; }
+/* PDF mínimo: cada foto numa página A4, centralizada */
+function makePdf(imgs){ const enc=new TextEncoder(), parts=[], offs=[]; let len=0; const push=b=>{ if(typeof b==="string") b=enc.encode(b); parts.push(b); len+=b.length; };
+  const n=imgs.length, PW=595.28, PH=841.89, M=24; const kids=[]; for(let i=0;i<n;i++) kids.push((3+i*3)+" 0 R");
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const obj=(num,body)=>{ offs[num]=len; push(num+" 0 obj\n"); body(); push("\nendobj\n"); };
+  obj(1,()=>push("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2,()=>push(`<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${n} >>`));
+  imgs.forEach((im,i)=>{ const p=3+i*3; const s=Math.min((PW-2*M)/im.w,(PH-2*M)/im.h); const dw=im.w*s, dh=im.h*s, dx=(PW-dw)/2, dy=(PH-dh)/2;
+    const cs=`q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${dx.toFixed(2)} ${dy.toFixed(2)} cm /Im0 Do Q`;
+    obj(p,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`));
+    obj(p+1,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(p+2,()=>{ push(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n`); push(im.data); push("\nendstream"); }); });
+  const total=3+n*3, xref=len; let x=`xref\n0 ${total}\n0000000000 65535 f \n`; for(let i=1;i<total;i++) x+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
+  push(x+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const out=new Uint8Array(len); let o=0; parts.forEach(p=>{out.set(p,o);o+=p.length}); return out; }
+function b64of(u8){ let s=""; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); }
+function u8of(b64){ const bin=atob(b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
+const kb=n=>n>1048576?(n/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(n/1024))+" KB";
+
+window.anxPick=(col,id)=>{ const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*,application/pdf"; inp.multiple=true; inp.style.display="none"; document.body.appendChild(inp);
+  inp.onchange=()=>{ const fs=[...inp.files]; inp.remove(); if(fs.length) anxAdd(col,id,fs); }; inp.click(); };
+
+async function anxAdd(col,id,files){ const it=findItem(col,id); if(!it) return;
+  const box=document.querySelector(".anx-box"); if(box) box.classList.add("busy");
+  try{
+    const imgs=files.filter(f=>/^image\//.test(f.type)), pdfs=files.filter(f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name));
+    const novos=[]; const base=(it.name||"anexo").replace(/[\\/:*?"<>|]+/g," ").trim().slice(0,40)||"anexo"; const dt=iso(today());
+    if(imgs.length){ toast("Convertendo "+(imgs.length>1?imgs.length+" fotos":"a foto")+" em PDF…"); const js=[]; for(const f of imgs) js.push(await toJpeg(f)); novos.push({nome:`${base} - ${dt}.pdf`,u8:makePdf(js),fotos:imgs.length}); }
+    for(const f of pdfs) novos.push({nome:f.name,u8:new Uint8Array(await f.arrayBuffer())});
+    if(!novos.length){ toast("Escolha uma foto ou um PDF"); return; }
+    it.anexos=it.anexos||[];
+    for(const n of novos){
+      if(n.u8.length>20*1048576){ toast("Arquivo grande demais (máx. 20 MB)"); continue; }
+      const rec={id:uid(),nome:n.nome,tam:n.u8.length,data:dt};
+      if(hasSrv()){ toast("Enviando "+n.nome+"…"); const r=await HZP.api("anexoSalvar",{token:HZP.token(),nome:n.nome,dados:b64of(n.u8)});
+        if(!r||!r.ok){ toast((r&&r.erro)||"Não consegui enviar o anexo"); continue; } rec.drive=r.id; }
+      else rec.b64=b64of(n.u8);
+      it.anexos.push(rec);
+    }
+    save(col); toast("Anexo guardado ✓"); reopen(col,id);
+  }catch(e){ toast("Erro ao anexar: "+(e&&e.message||e)); }
+  finally{ const b=document.querySelector(".anx-box"); if(b) b.classList.remove("busy"); }
+}
+function reopen(col,id){ const it=findItem(col,id); if(!it) return; if(col==="metas") goalDetail(id); else if(it.kind==="divida") debtDetail(id); else assetDetail(id); }
+
+async function getBytes(a){ if(a.b64) return u8of(a.b64); const r=await HZP.api("anexoLer",{token:HZP.token(),id:a.drive}); if(!r||!r.ok) throw new Error((r&&r.erro)||"não consegui abrir"); return u8of(r.dados); }
+window.anxOpen=async(col,id,aid,baixar)=>{ const it=findItem(col,id), a=it&&(it.anexos||[]).find(x=>x.id===aid); if(!a) return;
+  const w=baixar?null:window.open("","_blank");
+  try{ toast("Abrindo…"); const blob=new Blob([await getBytes(a)],{type:"application/pdf"}); const url=URL.createObjectURL(blob);
+    if(w&&!w.closed){ w.location.href=url; }
+    else { const l=document.createElement("a"); l.href=url; l.download=a.nome; document.body.appendChild(l); l.click(); l.remove(); }
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){ if(w) w.close(); toast(e.message); } };
+window.anxDel=async(col,id,aid)=>{ const it=findItem(col,id), a=it&&(it.anexos||[]).find(x=>x.id===aid); if(!a) return;
+  if(!confirm("Apagar o anexo \""+a.nome+"\"?")) return;
+  if(a.drive&&hasSrv()){ const r=await HZP.api("anexoApagar",{token:HZP.token(),id:a.drive}); if(r&&!r.ok&&!/não encontrado/.test(r.erro||"")){ toast(r.erro); return; } }
+  it.anexos=it.anexos.filter(x=>x.id!==aid); save(col); toast("Anexo apagado"); reopen(col,id); };
+
+function box(col,id){ const it=findItem(col,id); if(!it) return ""; const L=it.anexos||[];
+  return `<div class="anx-box"><div class="anx-h"><span class="small muted">Anexos${L.length?" ("+L.length+")":""}</span><button class="btn sm" onclick="anxPick('${col}','${id}')">📎 Anexar foto ou PDF</button></div>
+  ${L.map(a=>`<div class="anx-r"><span class="anx-n" onclick="anxOpen('${col}','${id}','${a.id}')">📄 ${esc(a.nome)}<small>${kb(a.tam||0)} · ${fmtDate(parse(a.data))}</small></span><button class="ic-btn" title="Baixar" aria-label="Baixar" onclick="anxOpen('${col}','${id}','${a.id}',true)">💾</button><button class="ic-btn" title="Apagar" aria-label="Apagar" onclick="anxDel('${col}','${id}','${a.id}')">🗑️</button></div>`).join("")}
+  ${L.length?"":`<div class="small muted" style="margin-top:4px">Nota fiscal, garantia, foto do bem… fotos viram PDF.</div>`}</div>`; }
+function inject(col,id){ const m=document.querySelector("#modal"); if(!m||m.querySelector(".anx-box")) return; const html=box(col,id); if(!html) return;
+  const acts=m.querySelector(".dt-acts"); if(acts) acts.insertAdjacentHTML("beforebegin",html); else m.insertAdjacentHTML("beforeend",html); }
+[["assetDetail","patrimonio"],["debtDetail","patrimonio"],["goalDetail","metas"]].forEach(([f,col])=>{ const o=window[f]; if(typeof o!=="function") return; window[f]=function(id){ const r=o.apply(this,arguments); try{inject(col,id)}catch(e){} return r; }; });
+const st=document.createElement("style"); st.textContent=`.anx-box{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.anx-box.busy{opacity:.55;pointer-events:none}
+.anx-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.anx-r{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.anx-n{flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.anx-n small{font-weight:400;color:var(--muted)}`; document.head.appendChild(st);
+})();
 </script><script>/* ícone do horizonte igual ao do app: saldos de hoje + 8 dias */
 (function(){var last='';function upd(){var H=null;try{H=window.parent&&window.parent!==window&&window.parent.HZ}catch(e){}
 if(!H||typeof H.icon!=='function')return;var v=H.icon();if(!v)return;
