@@ -2146,8 +2146,9 @@ window.pubUrl=(id,srvUrl)=>{ try{ if(/^https?:/.test(location.protocol)&&!/scrip
 (function(){
 const hasSrv=()=>!!(typeof HZP!=="undefined"&&HZP&&typeof HZP.api==="function");
 function qtyTxt(i){ return packSize(i)?`${buyPacks(i)} pct (${qfmt(buyAmount(i))} ${i.unit})`:`${qfmt(buyQty(i))} ${i.unit}`; }
-const opt=()=>{ const o=S.compras.shareOpt||{}; return {q:o.q!==false,p:o.p!==false}; };
-function items(){ normShop(); const o=opt(); return shopList().map(i=>({id:i.id,nome:i.name,qtd:o.q?qtyTxt(i):"",preco:o.p&&+i.price?brl(buyCost(i)):"",cat:i.cat||"Geral",cart:!!i.cart})); }
+const opt=()=>{ const o=S.compras.shareOpt||{}; return {q:o.q!==false,p:o.p!==false,eq:!!o.eq,ep:!!o.ep}; };
+function items(){ normShop(); const o=opt(); return shopList().map(i=>{ const pk=packSize(i); return {id:i.id,nome:i.name,qtd:o.q?qtyTxt(i):"",preco:o.p&&+i.price?brl(buyCost(i)):"",cat:i.cat||"Geral",cart:!!i.cart,
+    qn:pk?buyPacks(i):buyQty(i),un:pk?"pct":i.unit,pn:+i.price||0,pu:pk?"pacote":i.unit}; }); }
 function totTxt(){ const t=shopList().reduce((a,i)=>a+buyCost(i),0); return opt().p&&t>0?brl(t):""; }
 window.shareOpt=(k,v)=>{ S.compras.shareOpt=Object.assign(opt(),{[k]:v}); save("compras"); };
 function texto(){ const L=items(), g={}; L.forEach(i=>{(g[i.cat]=g[i.cat]||[]).push(i)});
@@ -2158,7 +2159,7 @@ window.shareText=async(via)=>{ const t=texto(); if(!shopList().length){ toast("A
   if(via==="zap"){ window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank"); return; }
   if(via==="sys"&&navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
   toast(await copy(t)?"Lista copiada ✓ é só colar":"Não consegui copiar"); };
-async function publish(silent){ if(!hasSrv()) return null; const r=await HZP.api("listaPublicar",{token:HZP.token(),titulo:"Lista de compras",itens:items(),total:totTxt()});
+async function publish(silent){ if(!hasSrv()) return null; const o=opt(); const r=await HZP.api("listaPublicar",{token:HZP.token(),titulo:"Lista de compras",itens:items(),total:totTxt(),perm:{q:o.eq,p:o.ep}});
   if(!r||!r.ok){ if(!silent) toast((r&&r.erro)||"Não consegui criar o link"); return null; }
   r.url=pubUrl(r.id,r.url); S.compras.share={id:r.id,url:r.url}; lsSet("compras",S.compras); return r; }
 window.shareLink=async(via)=>{ if(!hasSrv()){ toast("O link precisa do servidor (abra a Bússola pelo Horizonte)"); return; }
@@ -2173,6 +2174,7 @@ window.shareStop=async()=>{ if(!confirm("Parar de compartilhar? O link antigo de
 window.shareList=()=>{ const sh=S.compras.share, n=shopList().length, srv=hasSrv();
   openModal(`<div class="dt-h"><div class="ev-ic">📤</div><div class="dt-t"><b>Compartilhar lista</b><span>${plural(n,"item","itens")} na lista</span></div><div class="dt-ic"><button class="ic-btn" onclick="closeModal()" aria-label="Fechar">✕</button></div></div>
   <div class="row wrap" style="gap:14px;margin:8px 0 4px"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${opt().q?"checked":""} onchange="shareOpt('q',this.checked)" style="width:18px;height:18px"> mostrar quantidade</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${opt().p?"checked":""} onchange="shareOpt('p',this.checked)" style="width:18px;height:18px"> mostrar preço</label></div>
+  <div class="row wrap" style="gap:14px;margin:2px 0 4px"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${opt().eq?"checked":""} onchange="shareOpt('eq',this.checked)" style="width:18px;height:18px"> no link, deixar editar a quantidade</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${opt().ep?"checked":""} onchange="shareOpt('ep',this.checked)" style="width:18px;height:18px"> no link, deixar editar o preço</label></div>
   <div class="small muted" style="margin:6px 0 8px">Como texto: uma cópia da lista para mandar por mensagem.</div>
   <div class="dt-acts" style="margin-bottom:14px"><button class="btn sm pri" onclick="shareText('zap')">WhatsApp</button>${navigator.share?`<button class="btn sm" onclick="shareText('sys')">Outros apps</button>`:""}<button class="btn sm" onclick="shareText('copy')">Copiar texto</button></div>
   <div class="small muted" style="margin:6px 0 8px">Por link: a pessoa abre no celular sem login, vê a lista sempre atualizada e marca o que já pegou — as marcações aparecem aqui no app.</div>
@@ -2186,7 +2188,12 @@ let tPub=0; const _save=save; save=function(sec){ const r=_save.apply(this,argum
 let lastPull=0;
 async function pull(){ if(!S.compras||!S.compras.share||!hasSrv()||Date.now()-lastPull<8000) return; lastPull=Date.now();
   try{ const r=await HZP.api("listaMarcas",{token:HZP.token()}); if(!r||!r.ok) return; if(!r.id){ delete S.compras.share; return; }
-    let ch=0; shopList().forEach(i=>{ const m=!!r.marcas[i.id]; if(m&&!i.cart){ i.cart=true; ch++; } }); if(ch){ _save("compras"); toast(plural(ch,"item marcado","itens marcados")+" pela lista compartilhada ✓"); if(location.hash.replace("#","")==="compras") render(); } }catch(e){} }
+    let ch=0; shopList().forEach(i=>{ const m=!!r.marcas[i.id]; if(m&&!i.cart){ i.cart=true; ch++; } });
+    /* quantidade / preço mudados por quem recebeu o link */
+    let ed=0; Object.entries(r.edicoes||{}).forEach(([id,e])=>{ const i=S.compras.items.find(x=>x.id===id); if(!i) return; const pk=packSize(i);
+      if(e.q!=null){ const v=pk?e.q*pk:e.q; if(Math.abs(v-buyQty(i))>1e-9){ if(v>0){ i.buyQty=v; i.onList=true; i.snooze=false; } else { i.onList=false; i.buyQty=0; i.snooze=true; } ed++; } }
+      if(e.p!=null&&Math.abs(e.p-(+i.price||0))>1e-9){ i.price=e.p; ed++; } });
+    if(ed){ ch+=ed; setTimeout(()=>publish(true),300); } if(ch){ _save("compras"); toast(plural(ch,"mudança","mudanças")+" vinda"+(ch>1?"s":"")+" da lista compartilhada ✓"); if(location.hash.replace("#","")==="compras") render(); } }catch(e){} }
 setInterval(()=>{ if(location.hash.replace("#","")==="compras"&&!document.hidden) pull(); },10000);
 window.addEventListener("hashchange",()=>{ if(location.hash.replace("#","")==="compras"){ lastPull=0; pull(); } });
 })();

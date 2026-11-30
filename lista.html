@@ -9,6 +9,8 @@ label{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1
 input{width:22px;height:22px;accent-color:#ff5a1f;flex:none}label .n{flex:1;min-width:0}label b{font-weight:600}
 label .q{color:#55555c;font-size:14px;white-space:nowrap;text-align:right}label .q i{display:block;font-style:normal;color:#9a9aa3;font-size:13px}
 label.ok b,label.ok .q{text-decoration:line-through;color:#9a9aa3}
+.ed{display:flex;gap:8px;padding:0 18px 12px 52px;border-bottom:1px solid #e6e6ea;margin-top:-6px;flex-wrap:wrap}.ed label{all:unset;display:flex;align-items:center;gap:6px;font-size:13px;color:#55555c}
+.ed input{width:84px;height:34px;font-size:16px;padding:0 8px;border:1px solid #d6d6dc;border-radius:8px;accent-color:auto;background:transparent;color:inherit}.row-it{border-bottom:1px solid #e6e6ea}.row-it>label{border-bottom:0}.ed.saved input{border-color:#16a34a}
 .ref{display:flex;flex-direction:column;padding:10px 18px;border-bottom:1px solid #e6e6ea}.ref span{font-size:13px;color:#9a9aa3}.ref b{font-weight:600}
 .ref small{color:#55555c;font-size:13px;margin-top:2px}.ref em{font-style:normal;color:#55555c;font-size:13px;margin-top:2px}
 .tot{display:flex;justify-content:space-between;padding:14px 18px;font-weight:700}
@@ -40,13 +42,19 @@ function draw(d){ last=d; if(!d){ fim("Este link não está mais compartilhado."
     return; }
   const it=d.itens||[], mk=d.marcas||{}; const feitos=it.filter(i=>mk[i.id]).length;
   document.getElementById("q").textContent=it.length+" itens · "+feitos+" pegos"+(d.quando?" · atualizada "+d.quando:"");
-  document.getElementById("f").textContent="Marque o que já pegou: quem compartilhou vê em instantes no app. A lista se atualiza sozinha.";
+  document.getElementById("f").textContent="Marque o que já pegou"+((d.perm||{}).q||(d.perm||{}).p?" e ajuste quantidade/preço":"")+": quem compartilhou vê em instantes no app. A lista se atualiza sozinha.";
   if(!it.length){ document.getElementById("l").innerHTML='<div class="vazio">A lista está vazia.</div>'; return; }
   const g={}; it.forEach(i=>{ (g[i.cat||"Outros"]=g[i.cat||"Outros"]||[]).push(i); });
-  document.getElementById("l").innerHTML=Object.keys(g).map(c=>'<div class="cat">'+esc(c)+'</div>'+g[c].map(i=>{ const ok=!!mk[i.id];
-    return '<label class="'+(ok?"ok":"")+'"><input type="checkbox" data-id="'+esc(i.id)+'" '+(ok?"checked":"")+'><span class="n"><b>'+esc(i.nome)+'</b></span>'+(i.qtd||i.preco?'<span class="q">'+esc(i.qtd||"")+(i.preco?'<i>'+esc(i.preco)+'</i>':'')+'</span>':'')+'</label>'; }).join("")).join("")
+  const P=d.perm||{}, E=d.edicoes||{}; const num=v=>String(Math.round((+v||0)*100)/100).replace(".",",");
+  if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.f) return; /* não redesenha enquanto alguém digita */
+  document.getElementById("l").innerHTML=Object.keys(g).map(c=>'<div class="cat">'+esc(c)+'</div>'+g[c].map(i=>{ const ok=!!mk[i.id], e=E[i.id]||{};
+    const ed=(P.q||P.p)?'<div class="ed">'+(P.q?'<label>qtd <input inputmode="decimal" data-f="q" data-id="'+esc(i.id)+'" value="'+num(e.q!=null?e.q:i.qn)+'"> '+esc(i.un||"")+'</label>':'')+(P.p?'<label>R$ <input inputmode="decimal" data-f="p" data-id="'+esc(i.id)+'" value="'+num(e.p!=null?e.p:i.pn)+'"> por '+esc(i.pu||"un")+'</label>':'')+'</div>':'';
+    return '<div class="row-it"><label class="'+(ok?"ok":"")+'"><input type="checkbox" data-id="'+esc(i.id)+'" '+(ok?"checked":"")+'><span class="n"><b>'+esc(i.nome)+'</b></span>'+(i.qtd||i.preco?'<span class="q">'+esc(i.qtd||"")+(i.preco?'<i>'+esc(i.preco)+'</i>':'')+'</span>':'')+'</label>'+ed+'</div>'; }).join("")).join("")
     +(d.total?'<div class="tot"><span>Total estimado</span><span>'+esc(d.total)+'</span></div>':''); }
-document.addEventListener("change",async e=>{ const c=e.target; if(!c.dataset.id) return; c.parentNode.classList.toggle("ok",c.checked); busy++;
+document.addEventListener("change",async e=>{ const c=e.target; if(c.dataset.f){ const t=String(c.value).trim(), v=Number(/,/.test(t)?t.replace(/\./g,"").replace(",","."):t); if(!(v>=0)){ alert("Valor inválido"); return; } busy++;
+    try{ const r=await api("listaEditar",{id:ID,item:c.dataset.id,[c.dataset.f]:v}); if(!r||!r.ok) throw new Error(r&&r.erro); c.parentNode.parentNode.classList.add("saved"); c.blur(); }
+    catch(x){ alert((x&&x.message)||"Sem conexão: tente de novo"); } finally{ busy--; } return; }
+  if(!c.dataset.id) return; c.parentNode.classList.toggle("ok",c.checked); busy++;
   try{ const r=await api("listaMarcar",{id:ID,item:c.dataset.id,feito:c.checked}); if(!r||!r.ok) throw 0; if(last){ last.marcas=last.marcas||{}; if(c.checked) last.marcas[c.dataset.id]=1; else delete last.marcas[c.dataset.id]; } }
   catch(_){ c.checked=!c.checked; c.parentNode.classList.toggle("ok",c.checked); alert("Sem conexão: tente de novo"); } finally{ busy--; } });
 init();
