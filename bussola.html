@@ -479,7 +479,7 @@ h1{font-size:22px} h2{font-size:14.5px}
 .hz-card small{display:block;color:var(--text-2);font-size:12.5px;margin-top:2px}
 .hz-card .chev{margin-left:auto}
 .hz-card:hover b{color:var(--brand-text)}
-</style>
+.sel-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 12px;margin-bottom:10px;border:1px solid var(--brand);border-radius:12px;background:var(--brand-soft)}.item.is-sel{background:var(--brand-soft)}.chk.sel{border-radius:6px}.chk.sel.on{background:var(--brand);border-color:var(--brand)}</style>
 <style id="hzlook">.hello>span{display:block;overflow:hidden;text-overflow:ellipsis}@media (max-width:700px){.top-in{gap:8px}.top-in .icon-btn{width:34px;height:34px;border-radius:10px}.top-in .icon-btn .ico{width:17px;height:17px}}@media (max-width:370px){.hello .m-clock{display:none!important}}.card,.hz-card{box-shadow:none;border:1px solid var(--line)}</style><style id="clean">@media (max-width:700px){html{zoom:.87}input,select,textarea{font-size:18.4px!important}}</style></head>
 <body>
 <div class="app">
@@ -1263,6 +1263,14 @@ function normShop(){
 }
 
 let shopTab="lista";
+/* seleção de vários itens da lista de compras */
+let shopSel=null;
+window.shopSelT=id=>{ if(!shopSel) return; shopSel.has(id)?shopSel.delete(id):shopSel.add(id); render(); };
+window.shopSelAll=()=>{ const L=shopList(); shopSel=shopSel&&shopSel.size===L.length?new Set():new Set(L.map(i=>i.id)); render(); };
+window.shopSelDo=act=>{ if(!shopSel||!shopSel.size) return; const ids=[...shopSel], n=ids.length;
+  if(act==="excluir"){ if(!confirm(`Excluir ${n===1?"este item":n+" itens"} de vez (lista e estoque)?`)) return; S.compras.items=S.compras.items.filter(i=>!shopSel.has(i.id)); }
+  else S.compras.items.forEach(i=>{ if(!shopSel.has(i.id)) return; const auto=!i.onList; i.onList=false; i.buyQty=0; i.cart=false; delete i.recN; delete i.recBuy; if(auto||isLow(i)) i.snooze=true; });
+  shopSel=null; save("compras"); render(); toast(act==="excluir"?plural(n,"item excluído","itens excluídos"):plural(n,"item tirado","itens tirados")+" da lista"); };
 views.compras = () => {
   normShop();
   const c=S.compras; const list=shopList(); const open=list.filter(i=>!i.cart), cart=list.filter(i=>i.cart);
@@ -1316,13 +1324,15 @@ views.compras = () => {
   }
 
   const cats=[...new Set(open.map(i=>i.cat||"Geral"))].sort();
-  const row=i=>{ const q=buyQty(i); const auto=!i.onList; return `<div class="item shop click ${i.cart?"done":""}" onclick="shopDetail('${i.id}')"><button class="chk ${i.cart?"on":""}" onclick="event.stopPropagation();toggleCart('${i.id}')" aria-label="No carrinho"></button>
+  const row=i=>{ const q=buyQty(i); const auto=!i.onList; const sl=shopSel&&shopSel.has(i.id); return `<div class="item shop click ${i.cart?"done":""} ${shopSel?"selmode":""} ${sl?"is-sel":""}" onclick="${shopSel?`shopSelT('${i.id}')`:`shopDetail('${i.id}')`}">${shopSel?`<button class="chk sel ${sl?"on":""}" onclick="event.stopPropagation();shopSelT('${i.id}')" aria-label="Selecionar"></button>`:`<button class="chk ${i.cart?"on":""}" onclick="event.stopPropagation();toggleCart('${i.id}')" aria-label="No carrinho"></button>`}
     <div class="grow"><div class="t">${esc(i.name)} ${auto?'<span class="pill warn" title="Entrou sozinho porque o estoque está baixo">auto</span>':""}</div>
     <div class="m">${tracked(i)?"Em casa: "+qfmt(i.stock)+" "+esc(i.unit)+" · ideal "+qfmt(shopIdeal(i))+" "+esc(i.unit)+" · ":""}${priceTxt(i)}${i.price?" → <b>"+brl(buyCost(i))+"</b>":""}${packSize(i)?" · leva "+qfmt(buyAmount(i))+" "+esc(i.unit):""}</div></div>
     <div class="stepper"><button class="btn sm" onclick="event.stopPropagation();chgBuy('${i.id}',-1)" aria-label="Menos">−</button><span>${packSize(i)?`<b>${buyPacks(i)}</b> pct`:`<b>${qfmt(q)}</b> ${esc(i.unit)}`}</span><button class="btn sm" onclick="event.stopPropagation();chgBuy('${i.id}',1)" aria-label="Mais">+</button></div>
     <button class="btn sm ghost" onclick="event.stopPropagation();${auto?`snoozeItem('${i.id}')`:`unlist('${i.id}')`}" title="Tirar da lista" aria-label="Tirar da lista">✕</button></div>`; };
   const notListed=c.items.filter(i=>!inList(i));
-  return head+`${cart.length?`<div class="cart-bar"><div><b>🛒 ${plural(cart.length,"item","itens")} no carrinho</b><span class="money">${brl(totCart)}</span></div><button class="btn pri" onclick="finishShop()">✓ Finalizar compra</button></div>`:""}<div class="card">
+  const selBar=list.length?(shopSel?`<div class="sel-bar"><b>${shopSel.size} selecionado${shopSel.size===1?"":"s"}</b><button class="btn sm" onclick="shopSelAll()">${shopSel.size===list.length?"Nenhum":"Todos"}</button><span style="flex:1"></span><button class="btn sm" ${shopSel.size?"":"disabled"} onclick="shopSelDo('tirar')">Tirar da lista</button><button class="btn sm" ${shopSel.size?"":"disabled"} style="color:var(--bad)" onclick="shopSelDo('excluir')">Excluir</button><button class="btn sm ghost" onclick="shopSel=null;render()">Cancelar</button></div>`
+    :`<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn sm ghost" onclick="shopSel=new Set();render()">☑ Selecionar vários</button></div>`):"";
+  return head+selBar+`${cart.length?`<div class="cart-bar"><div><b>🛒 ${plural(cart.length,"item","itens")} no carrinho</b><span class="money">${brl(totCart)}</span></div><button class="btn pri" onclick="finishShop()">✓ Finalizar compra</button></div>`:""}<div class="card">
     ${notListed.length?`<div class="row wrap" style="gap:6px;margin-bottom:8px"><span style="font-size:13px;color:var(--text-2)">Adicionar do estoque:</span><select id="addFromStock" class="btn sm" style="max-width:220px"><option value="">Escolher item…</option>${notListed.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join("")}</select><button class="btn sm" onclick="addToList()">Adicionar</button></div>`:""}
     ${cats.map(cat=>{ const l=open.filter(i=>(i.cat||"Geral")===cat); const st=l.reduce((a,i)=>a+sub(i),0); return `<div class="cat-h cat-line"><span>${esc(cat)} · ${l.length}</span><span class="money">${st?brl(st):""}</span></div><div class="list">${l.map(row).join("")}</div>`; }).join("") || (cart.length?"":`<div class="empty">Lista vazia — seu estoque está em dia. 🎉</div>`)}
     ${cart.length?`<div class="cat-h cat-line" style="margin-top:18px"><span>🛒 No carrinho · ${cart.length}</span><span class="money">${brl(totCart)}</span></div><div class="list">${cart.map(row).join("")}</div>
@@ -1729,7 +1739,7 @@ let cardTab="semana";
 views.cardapio = () => {
   normRecipes(); const C=S.cardapio; const R=C.recipes;
   const head=`<div class="ph"><div><h1>🍲 Cardápio e receitas</h1><p class="sub">Monte as refeições da semana e veja o que tem em casa e o que falta — para ${peopleTxt()}.</p></div>
-    <div class="acts"><button class="btn" onclick="importRecipe()">📖 Importar receita</button><button class="btn pri" onclick="recipeForm()">+ Novo prato</button></div></div>
+    <div class="acts"><button class="btn" onclick="cardShare()">📤 Compartilhar</button><button class="btn" onclick="importRecipe()">📖 Importar receita</button><button class="btn pri" onclick="recipeForm()">+ Novo prato</button></div></div>
   <div class="tabs"><button class="tab ${cardTab==="semana"?"on":""}" onclick="cardTab='semana';render()">📅 Semana</button><button class="tab ${cardTab==="pratos"?"on":""}" onclick="cardTab='pratos';render()">🍳 Receitas (${R.length})</button></div>`;
   if(!R.length) return head+`<div class="card empty">Nenhuma receita ainda.<br><br><div class="row wrap" style="justify-content:center;gap:8px"><button class="btn pri" onclick="importRecipe()">📖 Colar uma receita</button><button class="btn" onclick="importModelos()">Usar 5 pratos de exemplo</button></div>
     <p class="small" style="margin-top:12px">Os exemplos usam os mesmos nomes da “Base de compras”, então já cruzam com o seu estoque.</p></div>`;
@@ -2166,6 +2176,47 @@ async function pull(){ if(!S.compras||!S.compras.share||!hasSrv()||Date.now()-la
     let ch=0; shopList().forEach(i=>{ const m=!!r.marcas[i.id]; if(m&&!i.cart){ i.cart=true; ch++; } }); if(ch){ _save("compras"); toast(plural(ch,"item marcado","itens marcados")+" pela lista compartilhada ✓"); if(location.hash.replace("#","")==="compras") render(); } }catch(e){} }
 setInterval(()=>{ if(location.hash.replace("#","")==="compras"&&!document.hidden) pull(); },10000);
 window.addEventListener("hashchange",()=>{ if(location.hash.replace("#","")==="compras"){ lastPull=0; pull(); } });
+})();
+</script><script>/* ================= compartilhar o cardápio da semana (texto ou link) ================= */
+(function(){
+const hasSrv=()=>!!(typeof HZP!=="undefined"&&HZP&&typeof HZP.api==="function");
+let selDias=null, comIng=false;
+function periodo(){ const t=today(), seg=addDays(t,-((t.getDay()+6)%7)); return `${fmtDateShort(seg)} a ${fmtDateShort(addDays(seg,6))}`; }
+function dias(sel,ing){ const W=S.cardapio.week||{}, R=S.cardapio.recipes||[]; return DIAS.map((d,di)=>({di,dia:d,refeicoes:Object.entries(REFEICOES).map(([mk,ml])=>{ const r=R.find(x=>x.id===W[di+"-"+mk]); if(!r) return null;
+    return {ref:ml.replace(/^\S+\s/,""),prato:r.name,icone:r.icon||"",ing:ing?(r.ing||[]).map(g=>g.unit==="a gosto"||!(+g.qty>0)?g.name+" (a gosto)":`${g.name} ${qfmt(+g.qty*(people())/(+r.yield||1))} ${g.unit}`).join(", "):""}; }).filter(Boolean)}))
+  .filter(x=>!sel||sel.has(x.di)); }
+function texto(){ let D=dias(selDias,comIng); if(!selDias&&D.some(x=>x.refeicoes.length)) D=D.filter(x=>x.refeicoes.length); let t=`🍽️ *Cardápio da semana* (${periodo()})\n`;
+  D.forEach(x=>{ t+=`\n*${x.dia}*\n`+(x.refeicoes.length?x.refeicoes.map(r=>`${r.ref}: ${r.icone?r.icone+" ":""}${r.prato}`+(r.ing?`\n   _${r.ing}_`:"")).join("\n"):"—")+"\n"; }); return t.trim(); }
+async function copy(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} a.remove(); return ok; } }
+window.cardShareText=async via=>{ if(selDias&&!selDias.size){ toast("Escolha pelo menos um dia"); return; } const t=texto();
+  if(via==="zap"){ window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank"); return; }
+  if(via==="sys"&&navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+  toast(await copy(t)?"Cardápio copiado ✓":"Não consegui copiar"); };
+async function publish(silent){ if(!hasSrv()) return null;
+  const r=await HZP.api("listaPublicar",{token:HZP.token(),tipo:"cardapio",titulo:"Cardápio da semana",periodo:periodo(),itens:[],dias:dias(null,true)});
+  if(!r||!r.ok){ if(!silent) toast((r&&r.erro)||"Não consegui criar o link"); return null; } S.cardapio.share={id:r.id,url:r.url}; return r; }
+window.cardShareLink=async via=>{ if(!hasSrv()){ toast("O link precisa do servidor (abra a Bússola pelo Horizonte)"); return; } toast("Preparando o link…");
+  const r=await publish(false); if(!r) return; save("cardapio"); const msg=`🍽️ Cardápio da semana:\n${r.url}`;
+  if(via==="zap") window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank"); else if(via==="sys"&&navigator.share){ try{ await navigator.share({text:msg}); }catch(e){} } else toast(await copy(r.url)?"Link copiado ✓":"Link: "+r.url);
+  cardShare(); };
+window.cardShareStop=async()=>{ if(!confirm("Parar de compartilhar o cardápio? O link deixa de funcionar.")) return; if(hasSrv()) await HZP.api("listaParar",{token:HZP.token(),tipo:"cardapio"}); delete S.cardapio.share; save("cardapio"); toast("Compartilhamento parado"); cardShare(); };
+window.cardDia=di=>{ if(!selDias) selDias=new Set(); selDias.has(di)?selDias.delete(di):selDias.add(di); if(!selDias.size) selDias=null; cardShare(); };
+window.cardDiaTodos=()=>{ selDias=null; cardShare(); };
+window.cardIng=v=>{ comIng=v; };
+window.cardShare=()=>{ const sh=S.cardapio.share, srv=hasSrv(), all=!selDias;
+  openModal(`<div class="dt-h"><div class="ev-ic">📤</div><div class="dt-t"><b>Compartilhar cardápio</b><span>semana de ${periodo()}</span></div><div class="dt-ic"><button class="ic-btn" onclick="closeModal()" aria-label="Fechar">✕</button></div></div>
+  <div class="small muted" style="margin:6px 0 6px">Como texto — escolha os dias:</div>
+  <div class="row wrap" style="gap:6px;margin-bottom:8px"><button class="btn sm ${all?"pri":""}" onclick="cardDiaTodos()">Semana toda</button>${DIAS.map((d,i)=>`<button class="btn sm ${!all&&selDias.has(i)?"pri":""}" onclick="cardDia(${i})">${d.slice(0,3)}</button>`).join("")}</div>
+  <label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" ${comIng?"checked":""} onchange="cardIng(this.checked)" style="width:18px;height:18px"> incluir os ingredientes de cada prato</label>
+  <div class="dt-acts" style="margin-bottom:14px"><button class="btn sm pri" onclick="cardShareText('zap')">WhatsApp</button>${navigator.share?`<button class="btn sm" onclick="cardShareText('sys')">Outros apps</button>`:""}<button class="btn sm" onclick="cardShareText('copy')">Copiar texto</button></div>
+  <div class="small muted" style="margin:6px 0 8px">Por link: a semana toda, com ingredientes, sempre atualizada — toda semana que você mudar o cardápio, quem tem o link vê o novo.</div>
+  ${srv?(sh?`<div class="dt-rows"><div class="dt-r"><span>Link ativo</span><b style="word-break:break-all;font-weight:500;font-size:13px">${esc(sh.url)}</b></div></div>
+    <div class="dt-acts"><button class="btn sm pri" onclick="cardShareLink('zap')">Enviar link no WhatsApp</button><button class="btn sm" onclick="cardShareLink('copy')">Copiar link</button><button class="btn sm" onclick="cardShareStop()">Parar</button></div>`
+    :`<div class="dt-acts"><button class="btn sm pri" onclick="cardShareLink('zap')">Criar link e enviar no WhatsApp</button><button class="btn sm" onclick="cardShareLink('copy')">Criar e copiar link</button></div>`)
+   :`<div class="small" style="color:var(--warn)">O link só funciona com a Bússola aberta pelo Horizonte (servidor).</div>`}`,null); };
+let tPub=0; const _save=save; save=function(sec){ const r=_save.apply(this,arguments); if(sec==="cardapio"&&S.cardapio.share&&hasSrv()){ clearTimeout(tPub); tPub=setTimeout(()=>publish(true),1500); } return r; };
+/* virou a semana: atualiza as datas do link */
+let lastP=""; setInterval(()=>{ const p=periodo(); if(lastP&&p!==lastP&&S.cardapio.share) publish(true); lastP=p; },60000);
 })();
 </script><script>/* ícone do horizonte igual ao do app: saldos de hoje + 8 dias */
 (function(){var last='';function upd(){var H=null;try{H=window.parent&&window.parent!==window&&window.parent.HZ}catch(e){}
