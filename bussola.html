@@ -2138,24 +2138,29 @@ const st=document.createElement("style"); st.textContent=`.anx-box{margin-top:12
 .anx-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.anx-r{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 .anx-n{flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.anx-n small{font-weight:400;color:var(--muted)}`; document.head.appendChild(st);
 })();
-</script><script>/* ================= compartilhar a lista de compras =================
+</script><script>/* link público: a página lista.html do mesmo site (GitHub); se não der, usa a página do servidor */
+window.pubUrl=(id,srvUrl)=>{ try{ if(/^https?:/.test(location.protocol)&&!/script\.google/.test(location.host)) return new URL("lista.html?id="+encodeURIComponent(id),location.href).href; }catch(e){} return srvUrl; };
+/* ================= compartilhar a lista de compras =================
    texto: manda pelo WhatsApp (ou outro app do celular) ou copia.
    link: página que qualquer pessoa abre sem login, marca o que já pegou, e o app recebe as marcações. */
 (function(){
 const hasSrv=()=>!!(typeof HZP!=="undefined"&&HZP&&typeof HZP.api==="function");
 function qtyTxt(i){ return packSize(i)?`${buyPacks(i)} pct (${qfmt(buyAmount(i))} ${i.unit})`:`${qfmt(buyQty(i))} ${i.unit}`; }
-function items(){ normShop(); return shopList().map(i=>({id:i.id,nome:i.name,qtd:qtyTxt(i),cat:i.cat||"Geral",cart:!!i.cart})); }
+const opt=()=>{ const o=S.compras.shareOpt||{}; return {q:o.q!==false,p:o.p!==false}; };
+function items(){ normShop(); const o=opt(); return shopList().map(i=>({id:i.id,nome:i.name,qtd:o.q?qtyTxt(i):"",preco:o.p&&+i.price?brl(buyCost(i)):"",cat:i.cat||"Geral",cart:!!i.cart})); }
+function totTxt(){ const t=shopList().reduce((a,i)=>a+buyCost(i),0); return opt().p&&t>0?brl(t):""; }
+window.shareOpt=(k,v)=>{ S.compras.shareOpt=Object.assign(opt(),{[k]:v}); save("compras"); };
 function texto(){ const L=items(), g={}; L.forEach(i=>{(g[i.cat]=g[i.cat]||[]).push(i)});
-  let t=`🛒 *Lista de compras* (${fmtDateShort(today())})\n`; Object.keys(g).forEach(c=>{ t+=`\n*${c}*\n`+g[c].map(i=>`${i.cart?"✅":"▫️"} ${i.nome} — ${i.qtd}`).join("\n")+"\n"; });
-  const tot=shopList().reduce((a,i)=>a+buyCost(i),0); if(tot>0) t+=`\nTotal estimado: ${brl(tot)}`; return t.trim(); }
+  let t=`🛒 *Lista de compras* (${fmtDateShort(today())})\n`; Object.keys(g).forEach(c=>{ t+=`\n*${c}*\n`+g[c].map(i=>`${i.cart?"✅":"▫️"} ${i.nome}`+[i.qtd,i.preco].filter(Boolean).map(x=>" — "+x).join("")).join("\n")+"\n"; });
+  const tt=totTxt(); if(tt) t+=`\nTotal estimado: ${tt}`; return t.trim(); }
 async function copy(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} a.remove(); return ok; } }
 window.shareText=async(via)=>{ const t=texto(); if(!shopList().length){ toast("A lista está vazia"); return; }
   if(via==="zap"){ window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank"); return; }
   if(via==="sys"&&navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
   toast(await copy(t)?"Lista copiada ✓ é só colar":"Não consegui copiar"); };
-async function publish(silent){ if(!hasSrv()) return null; const r=await HZP.api("listaPublicar",{token:HZP.token(),titulo:"Lista de compras",itens:items()});
+async function publish(silent){ if(!hasSrv()) return null; const r=await HZP.api("listaPublicar",{token:HZP.token(),titulo:"Lista de compras",itens:items(),total:totTxt()});
   if(!r||!r.ok){ if(!silent) toast((r&&r.erro)||"Não consegui criar o link"); return null; }
-  S.compras.share={id:r.id,url:r.url}; lsSet("compras",S.compras); return r; }
+  r.url=pubUrl(r.id,r.url); S.compras.share={id:r.id,url:r.url}; lsSet("compras",S.compras); return r; }
 window.shareLink=async(via)=>{ if(!hasSrv()){ toast("O link precisa do servidor (abra a Bússola pelo Horizonte)"); return; }
   toast("Preparando o link…"); const r=await publish(false); if(!r) return; save("compras");
   const msg=`🛒 Lista de compras — abra e marque o que já pegou:\n${r.url}`;
@@ -2167,6 +2172,7 @@ window.shareStop=async()=>{ if(!confirm("Parar de compartilhar? O link antigo de
   if(hasSrv()) await HZP.api("listaParar",{token:HZP.token()}); delete S.compras.share; save("compras"); toast("Compartilhamento parado"); shareList(); };
 window.shareList=()=>{ const sh=S.compras.share, n=shopList().length, srv=hasSrv();
   openModal(`<div class="dt-h"><div class="ev-ic">📤</div><div class="dt-t"><b>Compartilhar lista</b><span>${plural(n,"item","itens")} na lista</span></div><div class="dt-ic"><button class="ic-btn" onclick="closeModal()" aria-label="Fechar">✕</button></div></div>
+  <div class="row wrap" style="gap:14px;margin:8px 0 4px"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${opt().q?"checked":""} onchange="shareOpt('q',this.checked)" style="width:18px;height:18px"> mostrar quantidade</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${opt().p?"checked":""} onchange="shareOpt('p',this.checked)" style="width:18px;height:18px"> mostrar preço</label></div>
   <div class="small muted" style="margin:6px 0 8px">Como texto: uma cópia da lista para mandar por mensagem.</div>
   <div class="dt-acts" style="margin-bottom:14px"><button class="btn sm pri" onclick="shareText('zap')">WhatsApp</button>${navigator.share?`<button class="btn sm" onclick="shareText('sys')">Outros apps</button>`:""}<button class="btn sm" onclick="shareText('copy')">Copiar texto</button></div>
   <div class="small muted" style="margin:6px 0 8px">Por link: a pessoa abre no celular sem login, vê a lista sempre atualizada e marca o que já pegou — as marcações aparecem aqui no app.</div>
@@ -2187,21 +2193,22 @@ window.addEventListener("hashchange",()=>{ if(location.hash.replace("#","")==="c
 </script><script>/* ================= compartilhar o cardápio da semana (texto ou link) ================= */
 (function(){
 const hasSrv=()=>!!(typeof HZP!=="undefined"&&HZP&&typeof HZP.api==="function");
-let selDias=null, comIng=false;
+let selDias=null; const copt=()=>{ const o=S.cardapio.shareOpt||{}; return {ing:!!o.ing,q:o.q!==false,p:!!o.p}; };
 function periodo(){ const t=today(), seg=addDays(t,-((t.getDay()+6)%7)); return `${fmtDateShort(seg)} a ${fmtDateShort(addDays(seg,6))}`; }
-function dias(sel,ing){ const W=S.cardapio.week||{}, R=S.cardapio.recipes||[]; return DIAS.map((d,di)=>({di,dia:d,refeicoes:Object.entries(REFEICOES).map(([mk,ml])=>{ const r=R.find(x=>x.id===W[di+"-"+mk]); if(!r) return null;
-    return {ref:ml.replace(/^\S+\s/,""),prato:r.name,icone:r.icon||"",ing:ing?(r.ing||[]).map(g=>g.unit==="a gosto"||!(+g.qty>0)?g.name+" (a gosto)":`${g.name} ${qfmt(+g.qty*(people())/(+r.yield||1))} ${g.unit}`).join(", "):""}; }).filter(Boolean)}))
+function custo(r){ let t=0,ok=false; dishNeeds(r).forEach(n=>{ const it=matchItem(n.name); if(!it||!+it.price) return; const q=convQty(n.need,n.unit,it.unit,n.name); if(q==null) return; t+=q*unitPrice(it); ok=true; }); return ok?t:0; }
+function dias(sel,ing){ const o=copt(); const W=S.cardapio.week||{}, R=S.cardapio.recipes||[]; return DIAS.map((d,di)=>({di,dia:d,refeicoes:Object.entries(REFEICOES).map(([mk,ml])=>{ const r=R.find(x=>x.id===W[di+"-"+mk]); if(!r) return null;
+    return {ref:ml.replace(/^\S+\s/,""),prato:r.name,icone:r.icon||"",ing:ing?(r.ing||[]).map(g=>g.unit==="a gosto"||!(+g.qty>0)?g.name+(o.q?" (a gosto)":""):o.q?`${g.name} ${qfmt(+g.qty*(people())/(+r.yield||1))} ${g.unit}`:g.name).join(", "):"",preco:o.p&&custo(r)?brl(custo(r)):""}; }).filter(Boolean)}))
   .filter(x=>!sel||sel.has(x.di)); }
-function texto(){ let D=dias(selDias,comIng); if(!selDias&&D.some(x=>x.refeicoes.length)) D=D.filter(x=>x.refeicoes.length); let t=`🍽️ *Cardápio da semana* (${periodo()})\n`;
-  D.forEach(x=>{ t+=`\n*${x.dia}*\n`+(x.refeicoes.length?x.refeicoes.map(r=>`${r.ref}: ${r.icone?r.icone+" ":""}${r.prato}`+(r.ing?`\n   _${r.ing}_`:"")).join("\n"):"—")+"\n"; }); return t.trim(); }
+function texto(){ let D=dias(selDias,copt().ing); if(!selDias&&D.some(x=>x.refeicoes.length)) D=D.filter(x=>x.refeicoes.length); let t=`🍽️ *Cardápio da semana* (${periodo()})\n`;
+  D.forEach(x=>{ t+=`\n*${x.dia}*\n`+(x.refeicoes.length?x.refeicoes.map(r=>`${r.ref}: ${r.icone?r.icone+" ":""}${r.prato}`+(r.preco?` (≈ ${r.preco})`:"")+(r.ing?`\n   _${r.ing}_`:"")).join("\n"):"—")+"\n"; }); return t.trim(); }
 async function copy(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} a.remove(); return ok; } }
 window.cardShareText=async via=>{ if(selDias&&!selDias.size){ toast("Escolha pelo menos um dia"); return; } const t=texto();
   if(via==="zap"){ window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank"); return; }
   if(via==="sys"&&navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
   toast(await copy(t)?"Cardápio copiado ✓":"Não consegui copiar"); };
 async function publish(silent){ if(!hasSrv()) return null;
-  const r=await HZP.api("listaPublicar",{token:HZP.token(),tipo:"cardapio",titulo:"Cardápio da semana",periodo:periodo(),itens:[],dias:dias(null,true)});
-  if(!r||!r.ok){ if(!silent) toast((r&&r.erro)||"Não consegui criar o link"); return null; } S.cardapio.share={id:r.id,url:r.url}; return r; }
+  const r=await HZP.api("listaPublicar",{token:HZP.token(),tipo:"cardapio",titulo:"Cardápio da semana",periodo:periodo(),itens:[],dias:dias(null,copt().ing)});
+  if(!r||!r.ok){ if(!silent) toast((r&&r.erro)||"Não consegui criar o link"); return null; } r.url=pubUrl(r.id,r.url); S.cardapio.share={id:r.id,url:r.url}; return r; }
 window.cardShareLink=async via=>{ if(!hasSrv()){ toast("O link precisa do servidor (abra a Bússola pelo Horizonte)"); return; } toast("Preparando o link…");
   const r=await publish(false); if(!r) return; save("cardapio"); const msg=`🍽️ Cardápio da semana:\n${r.url}`;
   if(via==="zap") window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank"); else if(via==="sys"&&navigator.share){ try{ await navigator.share({text:msg}); }catch(e){} } else toast(await copy(r.url)?"Link copiado ✓":"Link: "+r.url);
@@ -2209,14 +2216,14 @@ window.cardShareLink=async via=>{ if(!hasSrv()){ toast("O link precisa do servid
 window.cardShareStop=async()=>{ if(!confirm("Parar de compartilhar o cardápio? O link deixa de funcionar.")) return; if(hasSrv()) await HZP.api("listaParar",{token:HZP.token(),tipo:"cardapio"}); delete S.cardapio.share; save("cardapio"); toast("Compartilhamento parado"); cardShare(); };
 window.cardDia=di=>{ if(!selDias) selDias=new Set(); selDias.has(di)?selDias.delete(di):selDias.add(di); if(!selDias.size) selDias=null; cardShare(); };
 window.cardDiaTodos=()=>{ selDias=null; cardShare(); };
-window.cardIng=v=>{ comIng=v; };
+window.cardOpt=(k,v)=>{ S.cardapio.shareOpt=Object.assign(copt(),{[k]:v}); save("cardapio"); cardShare(); };
 window.cardShare=()=>{ const sh=S.cardapio.share, srv=hasSrv(), all=!selDias;
   openModal(`<div class="dt-h"><div class="ev-ic">📤</div><div class="dt-t"><b>Compartilhar cardápio</b><span>semana de ${periodo()}</span></div><div class="dt-ic"><button class="ic-btn" onclick="closeModal()" aria-label="Fechar">✕</button></div></div>
   <div class="small muted" style="margin:6px 0 6px">Como texto — escolha os dias:</div>
   <div class="row wrap" style="gap:6px;margin-bottom:8px"><button class="btn sm ${all?"pri":""}" onclick="cardDiaTodos()">Semana toda</button>${DIAS.map((d,i)=>`<button class="btn sm ${!all&&selDias.has(i)?"pri":""}" onclick="cardDia(${i})">${d.slice(0,3)}</button>`).join("")}</div>
-  <label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" ${comIng?"checked":""} onchange="cardIng(this.checked)" style="width:18px;height:18px"> incluir os ingredientes de cada prato</label>
+  <div class="row wrap" style="gap:14px;margin-bottom:10px">${[["ing","ingredientes"],["q","quantidades"],["p","preço estimado"]].map(([k,t])=>`<label class="small" style="display:flex;gap:6px;align-items:center;${k==="q"&&!copt().ing?"opacity:.45":""}"><input type="checkbox" ${copt()[k]?"checked":""} ${k==="q"&&!copt().ing?"disabled":""} onchange="cardOpt('${k}',this.checked)" style="width:18px;height:18px"> ${t}</label>`).join("")}</div>
   <div class="dt-acts" style="margin-bottom:14px"><button class="btn sm pri" onclick="cardShareText('zap')">WhatsApp</button>${navigator.share?`<button class="btn sm" onclick="cardShareText('sys')">Outros apps</button>`:""}<button class="btn sm" onclick="cardShareText('copy')">Copiar texto</button></div>
-  <div class="small muted" style="margin:6px 0 8px">Por link: a semana toda, com ingredientes, sempre atualizada — toda semana que você mudar o cardápio, quem tem o link vê o novo.</div>
+  <div class="small muted" style="margin:6px 0 8px">Por link: a semana toda, com as opções marcadas acima, sempre atualizada — toda semana que você mudar o cardápio, quem tem o link vê o novo.</div>
   ${srv?(sh?`<div class="dt-rows"><div class="dt-r"><span>Link ativo</span><b style="word-break:break-all;font-weight:500;font-size:13px">${esc(sh.url)}</b></div></div>
     <div class="dt-acts"><button class="btn sm pri" onclick="cardShareLink('zap')">Enviar link no WhatsApp</button><button class="btn sm" onclick="cardShareLink('copy')">Copiar link</button><button class="btn sm" onclick="cardShareStop()">Parar</button></div>`
     :`<div class="dt-acts"><button class="btn sm pri" onclick="cardShareLink('zap')">Criar link e enviar no WhatsApp</button><button class="btn sm" onclick="cardShareLink('copy')">Criar e copiar link</button></div>`)

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista compartilhada</title>
+<style>
+body{font:16px system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#fff;color:#1d1d20}
+header{background:#ff5a1f;color:#fff;padding:18px 18px 14px;position:sticky;top:0;z-index:2}h1{font-size:20px;margin:0}header small{opacity:.9}
+.cat{font-size:13px;font-weight:700;color:#9a9aa3;padding:14px 18px 4px;text-transform:uppercase;letter-spacing:.03em}
+label{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #e6e6ea;cursor:pointer}
+input{width:22px;height:22px;accent-color:#ff5a1f;flex:none}label .n{flex:1;min-width:0}label b{font-weight:600}
+label .q{color:#55555c;font-size:14px;white-space:nowrap;text-align:right}label .q i{display:block;font-style:normal;color:#9a9aa3;font-size:13px}
+label.ok b,label.ok .q{text-decoration:line-through;color:#9a9aa3}
+.ref{display:flex;flex-direction:column;padding:10px 18px;border-bottom:1px solid #e6e6ea}.ref span{font-size:13px;color:#9a9aa3}.ref b{font-weight:600}
+.ref small{color:#55555c;font-size:13px;margin-top:2px}.ref em{font-style:normal;color:#55555c;font-size:13px;margin-top:2px}
+.tot{display:flex;justify-content:space-between;padding:14px 18px;font-weight:700}
+.vazio{padding:40px 18px;text-align:center;color:#9a9aa3}footer{padding:16px 18px;color:#9a9aa3;font-size:13px}
+@media (prefers-color-scheme:dark){body{background:#141416;color:#ececef}label,.ref{border-color:#2e2e34}label .q,.ref small,.ref em{color:#b4b4bb}}
+</style></head><body>
+<header><h1 id="t">Carregando…</h1><small id="q"></small></header>
+<div id="l"><div class="vazio">carregando…</div></div>
+<footer id="f"></footer>
+<script>
+/* página pública da lista de compras / cardápio compartilhados pela Bússola.
+   o endereço do servidor é lido do index.html do mesmo site (linha API_URL). */
+const ID=new URLSearchParams(location.search).get("id")||"";
+let API="", busy=0, last=null;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function api(action,p){ const r=await fetch(API,{method:"POST",body:JSON.stringify(Object.assign({action},p||{}))}); return r.json(); }
+async function init(){
+  try{ const h=await (await fetch("index.html",{cache:"no-store"})).text(); const m=h.match(/const API_URL\s*=\s*['"]([^'"]+)['"]/); API=m?m[1]:""; }catch(e){}
+  if(!API||!ID){ fim("Link inválido ou servidor não configurado."); return; }
+  load(); setInterval(load,15000);
+}
+function fim(t){ document.getElementById("t").textContent="Lista compartilhada"; document.getElementById("l").innerHTML='<div class="vazio">'+esc(t)+'</div>'; }
+async function load(){ if(busy) return; try{ const r=await api("listaVer",{id:ID}); if(!r||!r.ok){ fim("Não consegui abrir agora. Tente de novo."); return; } draw(r.lista); }catch(e){ if(!last) fim("Sem conexão. Tente de novo."); } }
+function draw(d){ last=d; if(!d){ fim("Este link não está mais compartilhado."); return; }
+  const T=d.titulo||"Lista de compras"; document.getElementById("t").textContent=T; document.title=T;
+  if(d.dias){ document.getElementById("q").textContent=(d.periodo?d.periodo+" · ":"")+(d.quando?"atualizado "+d.quando:"");
+    document.getElementById("f").textContent="O cardápio se atualiza sozinho quando for alterado no app.";
+    document.getElementById("l").innerHTML=d.dias.length?d.dias.map(x=>'<div class="cat">'+esc(x.dia)+'</div>'+(x.refeicoes.length?x.refeicoes.map(r=>'<div class="ref"><span>'+esc(r.ref)+'</span><b>'+esc((r.icone?r.icone+" ":"")+r.prato)+'</b>'+(r.ing?'<small>'+esc(r.ing)+'</small>':'')+(r.preco?'<em>custo estimado: '+esc(r.preco)+'</em>':'')+'</div>').join(""):'<div class="ref"><small>nada planejado</small></div>')).join(""):'<div class="vazio">Nenhum prato planejado.</div>';
+    return; }
+  const it=d.itens||[], mk=d.marcas||{}; const feitos=it.filter(i=>mk[i.id]).length;
+  document.getElementById("q").textContent=it.length+" itens · "+feitos+" pegos"+(d.quando?" · atualizada "+d.quando:"");
+  document.getElementById("f").textContent="Marque o que já pegou: quem compartilhou vê em instantes no app. A lista se atualiza sozinha.";
+  if(!it.length){ document.getElementById("l").innerHTML='<div class="vazio">A lista está vazia.</div>'; return; }
+  const g={}; it.forEach(i=>{ (g[i.cat||"Outros"]=g[i.cat||"Outros"]||[]).push(i); });
+  document.getElementById("l").innerHTML=Object.keys(g).map(c=>'<div class="cat">'+esc(c)+'</div>'+g[c].map(i=>{ const ok=!!mk[i.id];
+    return '<label class="'+(ok?"ok":"")+'"><input type="checkbox" data-id="'+esc(i.id)+'" '+(ok?"checked":"")+'><span class="n"><b>'+esc(i.nome)+'</b></span>'+(i.qtd||i.preco?'<span class="q">'+esc(i.qtd||"")+(i.preco?'<i>'+esc(i.preco)+'</i>':'')+'</span>':'')+'</label>'; }).join("")).join("")
+    +(d.total?'<div class="tot"><span>Total estimado</span><span>'+esc(d.total)+'</span></div>':''); }
+document.addEventListener("change",async e=>{ const c=e.target; if(!c.dataset.id) return; c.parentNode.classList.toggle("ok",c.checked); busy++;
+  try{ const r=await api("listaMarcar",{id:ID,item:c.dataset.id,feito:c.checked}); if(!r||!r.ok) throw 0; if(last){ last.marcas=last.marcas||{}; if(c.checked) last.marcas[c.dataset.id]=1; else delete last.marcas[c.dataset.id]; } }
+  catch(_){ c.checked=!c.checked; c.parentNode.classList.toggle("ok",c.checked); alert("Sem conexão: tente de novo"); } finally{ busy--; } });
+init();
+</script></body></html>
