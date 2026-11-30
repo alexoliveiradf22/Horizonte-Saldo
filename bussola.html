@@ -1101,7 +1101,11 @@ window.habitForm=(id)=>{ const h=id?S.habitos.items.find(x=>x.id===id):{name:"",
 let metaTab="abertas";
 function payTxt(p){ if(!p) return ""; if(p.method==="parcelado"||p.method==="financiado") return (PAY[p.method])+" · "+(p.entrada?brl(p.entrada)+" de entrada + ":"")+p.n+"× de "+brl(p.inst); return PAY[p.method]||""; }
 views.metas = () => {
-  const all=S.metas.items; const list=all.filter(g=>metaTab==="abertas"?!g.bought:g.bought);
+  const all=S.metas.items; const list=all.filter(g=>metaTab==="abertas"?!g.bought:g.bought).sort(metaTab==="abertas"
+    /* em andamento: primeiro as que têm prazo, a mais próxima primeiro; sem prazo vão para o fim */
+    ?(a,b)=>{const da=parse(a.deadline),db=parse(b.deadline); if(da&&db) return da-db; if(da) return -1; if(db) return 1; return 0;}
+    /* comprados: o mais recente primeiro */
+    :(a,b)=>String(b.boughtDate||"").localeCompare(String(a.boughtDate||"")));
   const open=all.filter(g=>!g.bought); const tg=open.reduce((a,g)=>a+(+g.target||0),0), sv=goalSavedTotal(true);
   const bought=all.filter(g=>g.bought);
   return `<div class="ph"><div><h1>🎯 Metas de compra</h1><p class="sub">Quanto já guardou para cada coisa que quer comprar.</p></div><div class="acts"><button class="btn pri" onclick="goalForm()">+ Nova meta</button></div></div>
@@ -1249,6 +1253,8 @@ function priceTxt(i){ if(!i.price) return '<span style="color:var(--warn)">sem p
 function shopList(){ return S.compras.items.filter(inList); }
 function normShop(){
   const c=S.compras; if(!Array.isArray(c.items)) c.items=[];
+  { const seen={}; c.items=c.items.filter(i=>{ if(i.cat!=="Cardápio") return true; const k=singular(i.name||"")+"|"+i.unit; const f=seen[k]; if(!f){ seen[k]=i; return true; }
+      f.buyQty=(+f.buyQty||0)+(+i.buyQty||0); f.stock=(+f.stock||0)+(+i.stock||0); f.onList=f.onList||i.onList; if(i.recN){ f.recN=Object.assign(f.recN||{},i.recN); f.recBuy=(+f.recBuy||0)+(+i.recBuy||0); } return false; }); }
   c.items.forEach(i=>{
     if(i.qty!=null && i.buyQty==null){ i.buyQty=+i.qty||1; i.onList=true; i.cart=!!i.done; delete i.qty; delete i.done; }
     if(i.stock==null) i.stock=0; if(!i.unit) i.unit="un"; if(!i.per) i.per="pessoa";
@@ -1356,7 +1362,7 @@ window.priceAsk=id=>{ const i=S.compras.items.find(x=>x.id===id); const old=+i.p
   $("#paSkip").onclick=()=>{ i.cart=true; save("compras"); closeModal(); render(); toast("No carrinho (sem preço)"); };
   setTimeout(()=>{ const el=$("#paPr"); if(el){ el.focus(); el.select&&el.select(); } },80);
 };
-window.unlist=id=>{ const i=S.compras.items.find(x=>x.id===id); i.onList=false; i.buyQty=0; i.cart=false; if(isLow(i)) i.snooze=true; if(!tracked(i)) S.compras.items=S.compras.items.filter(x=>x.id!==id); save("compras"); render(); };
+window.unlist=id=>{ const i=S.compras.items.find(x=>x.id===id); i.onList=false; i.buyQty=0; i.cart=false; delete i.recN; delete i.recBuy; if(isLow(i)) i.snooze=true; if(!tracked(i)) S.compras.items=S.compras.items.filter(x=>x.id!==id); save("compras"); render(); };
 window.snoozeItem=id=>{ const i=S.compras.items.find(x=>x.id===id); i.snooze=true; i.cart=false; i.buyQty=0; save("compras"); render(); toast("Removido da lista até o estoque mudar"); };
 window.addToList=()=>{ const id=$("#addFromStock").value; if(!id) return; const i=S.compras.items.find(x=>x.id===id); i.onList=true; i.snooze=false; save("compras"); render(); };
 window.finishShop=()=>{
@@ -1367,7 +1373,7 @@ window.finishShop=()=>{
     <div class="f"><label>Data</label><input id="fDt" type="date" value="${iso(today())}"></div>
     <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" id="mOk">Finalizar</button></div>`,()=>{
     const ids=new Set(cart.map(i=>i.id));
-    cart.forEach(i=>{ if(tracked(i)) i.stock=Math.round(((+i.stock||0)+buyAmount(i))*100)/100; i.cart=false; i.onList=false; i.buyQty=0; i.snooze=false; });
+    cart.forEach(i=>{ if(tracked(i)) i.stock=Math.round(((+i.stock||0)+buyAmount(i))*100)/100; i.cart=false; i.onList=false; i.buyQty=0; i.snooze=false; delete i.recN; delete i.recBuy; });
     c.items=c.items.filter(i=>!ids.has(i.id)||tracked(i));
     c.history.push({date:$("#fDt").value||iso(today()),total:num($("#fPaid").value),items:cart.length}); if(c.history.length>60) c.history=c.history.slice(-60);
     save("compras"); closeModal(); render(); toast("Compra registrada e estoque atualizado ✓"); });
@@ -1753,13 +1759,27 @@ function ingRow(x){ const ok=x.item&&!x.incompat&&x.falta<=0;
 window.setPort=(id,d)=>{ const r=S.cardapio.recipes.find(x=>x.id===id); if(d===0){ delete portSel[id]; } else portSel[id]=Math.max(1,portOf(r)+d); render(); };
 window.setMeal=(k,v)=>{ S.cardapio.week=S.cardapio.week||{}; if(v) S.cardapio.week[k]=v; else delete S.cardapio.week[k]; save("cardapio"); render(); };
 window.clearWeek=()=>{ S.cardapio.week={}; save("cardapio"); render(); };
-window.missingToList=(rid)=>{ normShop(); const rows=rid? checkNeeds(dishNeeds(S.cardapio.recipes.find(r=>r.id===rid),portOf({id:rid}))) : weekNeeds(); let n=0;
-  rows.forEach(x=>{ if(x.incompat) return; const falta=x.item?x.falta:x.need; if(falta<=0) return;
-    if(x.item){ const q=convQty(falta,x.unit,x.item.unit,x.name); if(q==null) return; const qq=x.item.unit==="un"?Math.ceil(q):ceil2(q); const cur=inList(x.item)?buyQty(x.item):0; x.item.onList=true; x.item.snooze=false; x.item.buyQty=Math.max(cur,qq); }
-    else { let u=x.unit, q=falta; if(UNIT_INFO[u]&&UNIT_INFO[u][0]==="v"&&u!=="ml"&&u!=="L"){ q=convQty(q,u,"ml",x.name); u="ml"; } if(u==="g"&&q>=1000){u="kg";q=q/1000;} if(u==="ml"&&q>=1000){u="L";q=q/1000;}
-      S.compras.items.push({id:uid(),created:iso(today()),name:x.name.charAt(0).toUpperCase()+x.name.slice(1),cat:"Cardápio",unit:u,stock:0,price:0,per:"pessoa",ideal:"",min:"",onList:true,buyQty:u==="un"?Math.ceil(q):ceil2(q)}); }
-    n++; });
-  save("compras"); render(); toast(n?plural(n,"item foi","itens foram")+" para a lista de compras 🛒":"Nada faltando"); };
+/* manda o que falta para a lista de compras.
+   o mesmo ingrediente em receitas diferentes vira UM item, com as quantidades somadas.
+   cada receita guarda a sua parte (recN), então mandar a mesma receita de novo não duplica. */
+window.missingToList=(rid)=>{ normShop(); const groups={};
+  if(rid){ const r=S.cardapio.recipes.find(x=>x.id===rid); if(r) groups[rid]=dishNeeds(r,portOf(r)); }
+  else { const W=S.cardapio.week||{}; Object.keys(W).forEach(k=>{ const r=S.cardapio.recipes.find(x=>x.id===W[k]); if(r) (groups[r.id]=groups[r.id]||[]).push(...dishNeeds(r)); }); }
+  const touched=new Set();
+  Object.keys(groups).forEach(key=>{ checkNeeds(groups[key]).forEach(x=>{ if(x.incompat||!(x.need>0)) return;
+    let it=x.item||matchItem(x.name);
+    if(it&&convQty(1,x.unit,it.unit,x.name)==null) return;
+    if(!it){ let u=x.unit; if(UNIT_INFO[u]&&UNIT_INFO[u][0]==="v"&&u!=="ml"&&u!=="L") u="ml"; if(u==="g"&&convQty(x.need,x.unit,"g",x.name)>=1000) u="kg"; if(u==="ml"&&convQty(x.need,x.unit,"ml",x.name)>=1000) u="L";
+      it={id:uid(),created:iso(today()),name:x.name.charAt(0).toUpperCase()+x.name.slice(1),cat:"Cardápio",unit:u,stock:0,price:0,per:"pessoa",ideal:"",min:"",onList:false,buyQty:0}; S.compras.items.push(it); }
+    const q=convQty(x.need,x.unit,it.unit,x.name); if(q==null) return;
+    it.recN=it.recN||{}; it.recN[key]=(it.recN[key]&&touched.has(it.id+"|"+key)?it.recN[key]:0)+q; touched.add(it.id+"|"+key); touched.add(it.id); }); });
+  let n=0;
+  S.compras.items.forEach(it=>{ if(!touched.has(it.id)) return;
+    const prev=+it.recBuy||0, cur=inList(it)?(+buyQty(it)||0):0, base=Math.max(0,cur-prev);
+    const tot=Object.values(it.recN||{}).reduce((a,b)=>a+b,0), falta=Math.max(0,tot-(+it.stock||0));
+    const rb=it.unit==="un"?Math.ceil(falta-1e-9):ceil2(falta);
+    it.recBuy=rb; it.buyQty=base+rb; if(it.buyQty>0){ it.onList=true; it.snooze=false; n++; } });
+  save("compras"); render(); toast(n?plural(n,"item está","itens estão")+" na lista de compras 🛒 (iguais somados)":"Nada faltando"); };
 window.cookDish=id=>{ normShop(); const r=S.cardapio.recipes.find(x=>x.id===id); let n=0;
   checkNeeds(dishNeeds(r,portOf(r))).forEach(x=>{ if(!x.item||x.incompat) return; const q=convQty(x.need,x.unit,x.item.unit,x.name); if(q==null) return; x.item.stock=Math.max(0,Math.round(((+x.item.stock||0)-q)*100)/100); if(!isLow(x.item)) x.item.snooze=false; n++; });
   S.cardapio.cooked=(S.cardapio.cooked||[]).concat([{date:iso(today()),name:r.name}]).slice(-120); save("cardapio");
