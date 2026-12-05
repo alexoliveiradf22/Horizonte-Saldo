@@ -475,7 +475,9 @@ body.mob #mbox:not(.sm):not(.tm)>.go{width:calc(100% - 48px);margin:34px 24px 0;
 body.mob #mbox:not(.sm):not(.tm)>.txtb{font-size:19px;margin-top:16px}
 body.mob #mbox .sheet{position:fixed;left:12px;right:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-height:80%;font-size:16px}
 body.mob #mbox .sheet.pk{top:auto}
-.mstick{position:sticky;top:0;z-index:6;background:var(--bg);display:flow-root}.mfv input{font-size:38px!important}#totdet .mstick{border-bottom:1px solid var(--line)}
+.mstick{position:sticky;top:0;z-index:6;background:var(--bg);display:flow-root}body.mob #panel .kb{display:none}.it .tt{display:flex;align-items:baseline;gap:10px;min-width:0}.it .tt>b,.it .tt>small:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it .tt>.v,.it .tt>small+small{flex:none;white-space:nowrap}body.mob .mmv span,body.mob .msal,body.mob .msal *{white-space:nowrap}body.mob .mday:has(.mmv+.mmv):not(.hj){border-bottom:1.5px solid #8e8e96}body.mob .mday.hj{border-bottom:2px solid #6b6b73}.chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}.tr2>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tr2>.v{flex:none;white-space:nowrap}.cd3 h2{white-space:nowrap;overflow:hidden}
+/* celular: sem ⋮ nos lançamentos, valores numa linha só (nome corta com …), linha entre dias mais escura na "todas", linha de hoje cinza escuro */
+body.mob #panel .kb{display:none}body.mob .it .tt{display:flex;align-items:baseline;gap:10px;min-width:0}body.mob .it .tt>b,body.mob .it .tt>small:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.mob .it .tt>.v,body.mob .it .tt>small+small{flex:none;white-space:nowrap}body.mob .mmv span,body.mob .msal,body.mob .msal *{white-space:nowrap}body.mob .mday:has(.mmv+.mmv):not(.hj){border-bottom:1.5px solid #8e8e96}body.mob .mday.hj{border-bottom:2px solid #6b6b73}.mfv input{font-size:38px!important}#totdet .mstick{border-bottom:1px solid var(--line)}
 .mday{border-bottom:1px solid var(--line)}.mday.hj{border-bottom:2px solid var(--fg)}
 body.mob{font-size:14px}
 .mnv b{font-size:18px;min-width:76px}.mnv button,.mhz{font-size:23px}.mnv{gap:12px}
@@ -1823,6 +1825,10 @@ function mobRatchet(from,WAIT){
   setTimeout(go,WAIT)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="hoje"]');if(b&&MOB)MANIM=(view==='saldos')?'cur':'top';
   const s=e.target.closest&&e.target.closest('#mnav [data-v="saldos"]');if(s&&MOB&&view!=='saldos'){const n=new Date();MM=new Date(n.getFullYear(),n.getMonth(),1,12);MPEND=true;MANIM='top'}},true);
+
+/* números grandes (ex.: custo de vida) nunca quebram linha: diminuem a fonte até caber */
+function fitNums(){document.querySelectorAll('.cd3 h2').forEach(h=>{h.style.fontSize='';let f=parseFloat(getComputedStyle(h).fontSize),n=0;while(h.scrollWidth>h.clientWidth+1&&f>18&&n++<40){f-=2;h.style.fontSize=f+'px'}})}
+new MutationObserver(()=>requestAnimationFrame(fitNums)).observe(document.body,{childList:true,subtree:true});window.addEventListener('resize',fitNums);
 
 startFor();grid();
 scrollHoje();
