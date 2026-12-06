@@ -599,6 +599,14 @@ const CHV='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="c
 function catBox(x){const sug=shopCat(x.name),cur=x.cat||sug;
  return `<div class="catb"><span>Categoria</span><button class="catdd" data-a="catdd" aria-haspopup="listbox" aria-expanded="false"><i style="--c:${CATC[cur]||'var(--ink2)'}"></i><b>${esc(cur)}</b>${CHV}</button>
  <div class="catm" role="listbox" hidden>${cats().map(c=>`<button class="${c===cur?'on':''}" role="option" data-catset="${esc(c)}"><i style="--c:${CATC[c]||'var(--ink2)'}"></i><span>${esc(c)}</span>${c===sug?'<small>sugerida</small>':''}${c===cur?'<u>✓</u>':''}</button>`).join('')}<button class="catnew" data-a="catnew">+ Nova categoria…</button></div></div>${cur===sug?'':`<button class="catsug" data-catset="${esc(sug)}">Sugestão pelo nome: <b>${esc(sug)}</b> · usar</button>`}`}
+/* o nome do item diminui de tamanho até caber inteiro na linha */
+function fitNm(el){if(!el)return;el.style.removeProperty('font-size');const cs=getComputedStyle(el),base=parseFloat(cs.fontSize)||28;
+ const sp=fitNm.s||(fitNm.s=Object.assign(document.createElement('span'),{style:'position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0'}));if(!sp.isConnected)document.body.appendChild(sp);
+ sp.style.fontFamily=cs.fontFamily;sp.style.fontWeight=cs.fontWeight;sp.style.letterSpacing=((parseFloat(cs.letterSpacing)||0)/base)+'em';sp.textContent=el.value||'';
+ const w=el.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-6;let fs=base;
+ while(fs>12){sp.style.fontSize=fs+'px';if(sp.offsetWidth<=w)break;fs-=1}el.style.setProperty('font-size',fs+'px','important')}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.pg .nm'))fitNm(e.target)});
+window.addEventListener('resize',()=>fitNm(document.querySelector('.pg .nm')));
 function drawItem(pg,x){const st=stOf(x);
  pg.innerHTML=`<div class="pg-in"><div class="pg-top"><button class="ib bx" data-a="pgback" aria-label="Voltar">${I('back')}</button><span>Mercado</span><span style="width:44px"></span></div>
  <div class="foto">${x.foto?`<img src="${x.foto}" alt="Foto da embalagem"><button class="btn sm fb" data-a="foto">Trocar foto</button>`:`<div class="fi">${I('camera')}</div><b>Foto da embalagem</b><small>Assim ninguém erra no mercado</small><button class="btn sm fb" data-a="foto">Adicionar foto</button>`}</div>
@@ -612,6 +620,7 @@ function drawItem(pg,x){const st=stOf(x);
   <label><span>Nome na nota</span><input data-f="nota" value="${esc(x.nota||'')}" placeholder="Ex.: ARROZ TP1 5KG"></label>${x.lastBuy?`<p class="nflb">Última compra: ${fd(parse(x.lastBuy))}${x.price?` · ${num(x.qtd||1)} ${esc(x.unit||'un')} × R$ ${nfR(x.price)} = <b>R$ ${nfR(x.total||(x.qtd||1)*x.price)}</b>`:''}</p>`:''}</div>
  <button class="btn wide del" data-a="pgdel">Apagar item</button></div>
  <div class="pg-bot"><button class="btn wide big" data-a="pgbuy">${I('check')} ${st==='ok'?'Voltar':'Comprei'}</button></div>`}
+{const _dI=drawItem;drawItem=function(pg,x){_dI(pg,x);requestAnimationFrame(()=>fitNm(pg.querySelector('.nm')))}}
 const pgItem=()=>{const p=document.querySelector('.pg:not(.rp)');return p&&find('item',p.dataset.id)};
 let pgT=null;
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f,x=f&&pgItem();if(!x)return;let v=e.target.value;
