@@ -630,7 +630,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pst],[data
  if(d.new){if(d.new==='item'){close();tab.casa='lista';flt=null;go('casa');setTimeout(()=>{const q=$('#qa');if(q){q.scrollIntoView({block:'center'});q.focus()}},60);return}form(d.new);return}
  if(d.hab){const h=find('habito',d.hab),k=iso(today());h.log=h.log||{};if(h.log[k])delete h.log[k];else h.log[k]=1;save('habitos');render();return}
  if(d.pst){const x=pgItem();setSt(x,d.pst);save('compras');drawItem(document.querySelector('.pg'),x);return}
- if(d.flt){flt=flt===d.flt?null:d.flt;render();const sc=scr();if(sc)sc.scrollTop=0;return}
+ if(d.flt){flt=flt===d.flt?null:d.flt;render();/* celular: fica onde está; computador: volta ao topo */const sc=scr();if(sc&&innerWidth>=900)sc.scrollTop=0;return}
  if(d.st2){e.stopPropagation();const [id,st]=d.st2.split(':'),i=find('item',id);setSt(i,st);save('compras');close();render();toast(st==='ok'?`${i.name}: em casa`:`${i.name}: ${ST[st].t}`);return}
  if(d.anxadd){const [k,id]=d.anxadd.split(':');anxPick(k,id);return}
  if(d.anxdel){e.stopPropagation();const [k,id,a]=d.anxdel.split(':');anxDel(k,id,a);return}
