@@ -155,6 +155,7 @@ input,select,textarea{font:inherit;font-size:16px;color:inherit}
 .sy{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;align-self:center;opacity:.8}.sy.busy{background:var(--warn)}.sy.off{background:var(--bad)}
 .mk-b{display:flex;gap:8px;margin-top:12px}.mk-b .lt2{margin-top:0;flex:1}.mk-b .lk{flex:none;width:52px;padding:0}
 .acts .btn.wide{width:100%}
+.neg{color:var(--bad)!important}.hero .neg,.mk .neg,.foot .neg{color:#ff7b6b!important}
 </style>
 <style>
 /* computador: menu à esquerda, conteúdo em duas colunas, janelas no centro */
@@ -564,6 +565,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.querySe
  if(e.key==='Enter'&&FX&&document.querySelector('.ov [data-a=savef]')&&e.target.tagName==='INPUT')saveForm()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.querySelector('.ov,.pg'))render()});
 
+/* valores negativos sempre em vermelho */
+const negPaint=root=>{(root||document).querySelectorAll('b,small,span,em,strong,div.kv b').forEach(e=>{if(e.children.length)return;e.classList.toggle('neg',/^\s*-\s?R\$/.test(e.textContent)||/[·(]\s*-\s?R\$/.test(e.textContent))})};
+new MutationObserver(()=>{clearTimeout(negPaint.t);negPaint.t=setTimeout(()=>negPaint(),0)}).observe(document.body,{childList:true,subtree:true});
 render();
 if(HZP)initServer();
 }
