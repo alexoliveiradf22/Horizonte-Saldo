@@ -415,7 +415,7 @@ const CATS_D={cartao:'Cartão de crédito',financ:'Financiamento',emprest:'Empr�
 const ST={acabou:{t:'acabou',c:'var(--bad)'},pouco:{t:'tem pouco',c:'var(--warn)'},ok:{t:'em casa',c:'var(--ok)'}};
 const stOf=i=>i.status||'ok';
 const setSt=(i,st)=>{i.status=st;i.onList=st!=='ok';i.cart=false;if(st==='ok'){i.buyQty=0;if(+i.ideal>0)i.stock=Math.max(+i.stock||0,+i.ideal)}else if(st==='acabou')i.stock=0};
-const det=i=>[i.marca,i.tam,i.emb,i.onde?'fica '+i.onde:'',i.price?'R$ '+nfR(i.price)+(i.unit?'/'+i.unit:''):''].map(v=>String(v||'').trim()).filter(Boolean);
+const det=i=>[i.marca,i.tam,i.emb,i.loja?'compra em '+i.loja:'',i.nao?'não serve: '+i.nao:'',i.onde?'fica '+i.onde:'',i.price?'R$\u00a0'+nfR(i.price)+(i.unit?'/'+i.unit:''):''].map(v=>String(v||'').trim()).filter(Boolean);
 /* na lista de casa: também a última compra (quantidade × preço = total) */
 const detT=i=>{const d=det(i);if(i.price&&+i.qtd>0)d[d.length-1]=(num(i.qtd)+' '+(i.unit||'un')+' × R$ '+nfR(i.price)+' = R$ '+nfR(i.total||i.qtd*i.price)).replace(/ /g,'\u00a0');return d};
 const lista=()=>S.compras.items.filter(i=>stOf(i)!=='ok');
