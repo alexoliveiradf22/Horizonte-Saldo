@@ -828,6 +828,15 @@ async function nfPDF(file){await nfLoad('https://cdnjs.cloudflare.com/ajax/libs/
  return txt}
 async function nfFoto(file){await nfLoad('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const r=await Tesseract.recognize(file,'por');return r.data.text}
 
+/* WhatsApp: no celular abre o app direto (whatsapp://), também quando a Bússola está dentro do Horizonte ou instalada na tela inicial */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;
+ const txt=decodeURIComponent((a.getAttribute('href').split('text=')[1]||'').replace(/\+/g,'%20'));
+ if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)))return; /* computador: segue para o WhatsApp Web */
+ e.preventDefault();e.stopPropagation();
+ try{navigator.clipboard&&navigator.clipboard.writeText(txt)}catch(_){}
+ const url='whatsapp://send?text='+encodeURIComponent(txt);let w=window;try{if(window.top&&window.top.location.href)w=window.top}catch(_){}
+ try{w.location.href=url}catch(_){location.href=url}
+ setTimeout(()=>{if(!document.hidden)toast('Se o WhatsApp não abriu, o texto já foi copiado: é só colar na conversa')},1800)},true);
 let NFUNDO=null;
 /* apagar de uma vez todos os itens do filtro escolhido (Acabou, Tem pouco ou Em casa) */
 const FLTN={acabou:'Acabou',pouco:'Tem pouco',ok:'Em casa'};
