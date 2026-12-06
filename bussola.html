@@ -209,6 +209,20 @@ html,body{height:100%;overflow:hidden}
 .colL{top:12px!important}
 @media (min-width:900px){.app{padding-bottom:0}.scr{padding-bottom:40px;margin:0 -36px;padding-left:36px;padding-right:36px}}
 </style>
+<style>
+/* computador › Mercado: "Adicionar" na parte fixa; os três quadrados numa coluna à direita, fora da rolagem */
+.newtop,.side3{display:none}
+.body2{flex:1;min-height:0;display:flex}.body2>.scr{flex:1;min-width:0}
+@media (min-width:900px){
+ .stk:has(.newtop){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center}.stk:has(.newtop)>.top{grid-column:1/-1}
+ .stk:has(.newtop)>.seg{margin:8px 0 4px;width:360px}.stk .newtop{display:flex;margin:8px 0 4px;max-width:560px;padding:4px}.stk .newtop input{height:40px}.stk .newtop .btn{height:40px}
+ .side3{display:block;flex:none;width:156px;padding:14px 0 0 18px;border-left:1px solid var(--line);margin-left:4px}
+ .sqv{grid-template-columns:1fr;margin:0;gap:10px}
+ .colL .sq:not(.sqv),.scr .new:not(.newtop){display:none}
+ .body2>.scr{margin-right:0;padding-right:20px}
+ .body2 .itg{grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))}
+}
+</style>
 <script>
 {
 /* =====================================================================
@@ -363,7 +377,7 @@ V_.dinheiro=()=>{const p=patr(),T=tab.dinheiro,pm=dividas().filter(parc).reduce(
  <div class="kpis"><div><span>Bens</span><b class="${sg(p.a)}">${brl(p.a)}</b></div><div><span>Dívidas</span><b class="${p.d>0?'neg':''}">${brl(p.d)}</b></div><div><span>Parcelas/mês</span><b class="${pm>0?'neg':''}">${brl(pm)}</b></div></div>
  <div class="seg">${[['metas','Metas'],['bens','Bens'],['dividas','Dívidas']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="dinheiro:${k}">${t}</button>`).join('')}</div></div><div class="one">${body}</div>`};
 
-V_.casa=()=>{const T=tab.casa;let body='';
+V_.casa=()=>{const T=tab.casa;let body='',sqH='';
  if(T==='lista'){const it=S.compras.items,ord={acabou:0,pouco:1,ok:2},srt=(a,b)=>ord[stOf(a)]-ord[stOf(b)]||String(a.name).localeCompare(String(b.name)),
    px=it.filter(i=>stOf(i)!=='ok').sort(srt),cnt=k=>it.filter(i=>stOf(i)===k).length,all=it.slice().sort(srt).filter(i=>!flt||stOf(i)===flt);
   const wa='https://wa.me/?text='+encodeURIComponent(shareText());
@@ -371,7 +385,7 @@ V_.casa=()=>{const T=tab.casa;let body='';
    ${px.length?px.map(i=>`<div class="mk-r"><i style="background:${ST[stOf(i)].c}"></i><div class="tx" data-open="item:${i.id}"><b>${esc(i.name)}</b><small class="wr">${[ST[stOf(i)].t,...det(i)].map(esc).join(' · ')}</small></div><button class="btn sm lt" data-st2="${i.id}:ok">Comprei</button></div>`).join('')
      :`<div class="mk-empty">Nada faltando. Quando algo acabar ou estiver no fim, marque abaixo.</div>`}
    ${px.length?`<div class="mk-b"><a class="btn lt2" href="${wa}" target="_blank" rel="noopener">${I('chat')} Mandar no WhatsApp</a>${hasSrv()?`<button class="btn lt2 lk" data-a="sharelink" aria-label="Link da lista">${I('link')}</button>`:''}</div>`:''}</div>
-   <div class="sq">${['acabou','pouco','ok'].map(k=>`<button class="${flt===k?'on':''} ${flt&&flt!==k?'off':''}" data-flt="${k}" aria-pressed="${flt===k}"><i style="background:${ST[k].c}">${I(k==='acabou'?'minus':k==='pouco'?'excl':'check')}</i><b>${cnt(k)}</b><span>${ST[k].t}</span></button>`).join('')}</div></div><div class="colR">
+   ${sqH=`<div class="sq">${['acabou','pouco','ok'].map(k=>`<button class="${flt===k?'on':''} ${flt&&flt!==k?'off':''}" data-flt="${k}" aria-pressed="${flt===k}"><i style="background:${ST[k].c}">${I(k==='acabou'?'minus':k==='pouco'?'excl':'check')}</i><b>${cnt(k)}</b><span>${ST[k].t}</span></button>`).join('')}</div>`}</div><div class="colR">
    <div class="sec" style="padding-top:22px"><span class="h3">${flt?{acabou:'Acabou',pouco:'Têm pouco',ok:'Em casa'}[flt]:'Tudo que você usa'}</span><b>${all.length} ${all.length===1?'item':'itens'}</b></div>
    <div class="itg">${all.map(i=>{const st=stOf(i);return `<div class="it2" data-id="${i.id}"><div class="av" style="${i.foto?'':st==='ok'?'':`background:${ST[st].c};color:#fff`}">${i.foto?`<img src="${i.foto}" alt="">`:esc((String(i.name)[0]||'?').toUpperCase())}</div>
      <div class="tx" data-open="item:${i.id}"><b>${esc(i.name)}</b><small>${det(i).map(esc).join(' · ')||'toque para anotar marca e tamanho'}</small></div>
@@ -382,7 +396,7 @@ V_.casa=()=>{const T=tab.casa;let body='';
   body=DIAS.map((d,di)=>`<div class="day ${di===hj?'hj':''}"><b>${d}</b><div>${MEALS.map(([mk,ml])=>{const r=R.find(x=>x.id===W[di+'-'+mk]);return `<div class="meal" data-meal="${di}-${mk}"><span>${ml}</span><em class="${r?'':'v'}">${r?esc(r.name):'escolher…'}</em></div>`}).join('')}</div></div>`).join('')
    +`<div class="acts"><button class="btn wide" data-a="needs">${I('cart')} Ingredientes da semana para a lista</button><button class="btn wide" data-a="cardshare">${I('chat')} Mandar o cardápio no WhatsApp</button></div>
    <div class="sec">Receitas<b>${R.length}</b></div>${R.map(r=>`<div class="row" data-open="receita:${r.id}"><div class="dot">${I('book')}</div><div class="tx"><b>${esc(r.name)}</b><small>${r.ing.length} ingredientes · rende ${r.yield}</small></div></div>`).join('')||`<div class="empty">Nenhuma receita. Use o + para criar.</div>`}`}
- return `<div class="stk">`+topBar('Casa')+`<div class="seg">${[['lista','Mercado'],['cardapio','Cardápio']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="casa:${k}">${t}</button>`).join('')}</div></div>${T==='lista'?body:`<div class="one">${body}</div>`}`};
+ return `<div class="stk">`+topBar('Casa')+`<div class="seg">${[['lista','Mercado'],['cardapio','Cardápio']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="casa:${k}">${t}</button>`).join('')}</div>${T==='lista'?`<form class="new newtop" data-qa><input placeholder="Novo item em casa (ex.: amaciante)" autocomplete="off" enterkeyhint="done" aria-label="Novo item"><button class="btn pri" type="submit">Adicionar</button></form>`:''}</div>${T==='lista'?`<aside class="side3">${sqH.replace('class="sq"','class="sq sqv"')}</aside>`:''}${T==='lista'?body:`<div class="one">${body}</div>`}`};
 
 V_.agenda=()=>{const T=tab.agenda;let body='';
  if(T==='tarefas'){const p=S.tarefas.items.filter(x=>!x.done).sort((a,b)=>(parse(a.due)||9e15)-(parse(b.due)||9e15)),f=S.tarefas.items.filter(x=>x.done).sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||''))).slice(0,10);
@@ -401,7 +415,8 @@ window.addEventListener('resize',stkH);
 const scr=()=>document.querySelector('#app .scr');let lastKey='';
 function render(){const key=V+':'+(tab[V]||''),old=scr(),keep=old&&key===lastKey?old.scrollTop:0;lastKey=key;
  const app=$('#app');app.innerHTML=V_[V]();const k=app.querySelector('.stk'),sc=document.createElement('div');sc.className='scr';
- if(k){while(k.nextSibling)sc.appendChild(k.nextSibling)}else{while(app.firstChild)sc.appendChild(app.firstChild)}app.appendChild(sc);sc.scrollTop=keep;requestAnimationFrame(stkH);
+ if(k){while(k.nextSibling)sc.appendChild(k.nextSibling)}else{while(app.firstChild)sc.appendChild(app.firstChild)}
+ const sd=sc.querySelector('.side3');if(sd){const row=document.createElement('div');row.className='body2';row.appendChild(sc);row.appendChild(sd);app.appendChild(row)}else app.appendChild(sc);sc.scrollTop=keep;requestAnimationFrame(stkH);
  $('#nav').innerHTML=[['hoje','Hoje','hoje'],['dinheiro','Dinheiro','din']].map(([k,t,i])=>`<button class="${V===k?'on':''}" data-go="${k}">${I(i)}${t}</button>`).join('')+`<button class="plus" data-a="add" aria-label="Adicionar">${I('plus')}<span class="pl">Adicionar</span></button>`+[['casa','Casa','casa'],['agenda','Agenda','agenda']].map(([k,t,i])=>`<button class="${V===k?'on':''}" data-go="${k}">${I(i)}${t}</button>`).join('')}
 
 /* ---------- folhas ---------- */
@@ -588,7 +603,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pst],[data
  if(c==='copylk'){const i=$('#lk');(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>toast('Link copiado'),()=>{i.select();toast('Selecionado: copie com o dedo')});return}
  if(c==='stoplk'){confirmSh('Parar de compartilhar a lista?',async()=>{await HZP.api('listaParar',{token:HZP.token()});delete S.compras.share;save('compras');toast('Link desligado')},'Parar');return}
 });
-document.addEventListener('submit',e=>{if(!e.target.matches('[data-qa]'))return;e.preventDefault();const n=val('qa');if(!n)return;
+document.addEventListener('submit',e=>{if(!e.target.matches('[data-qa]'))return;e.preventDefault();const inp=e.target.querySelector('input'),n=inp?inp.value.trim():'';if(!n)return;
  let i=S.compras.items.find(x=>String(x.name).toLowerCase()===n.toLowerCase());
  if(!i){i={id:uid(),name:n[0].toUpperCase()+n.slice(1),unit:'un',price:0,cat:'Mercado',status:'ok',created:iso(today())};S.compras.items.push(i);toast(i.name+' adicionado em casa')}else toast(i.name+' já existe');
  save('compras');flt=stOf(i);render();const el=document.querySelector(`.it2[data-id="${i.id}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1600)}});
