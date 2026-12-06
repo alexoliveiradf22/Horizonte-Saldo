@@ -1526,7 +1526,7 @@ function renderMTL(){
   compute(TM);const ym=ymKey(TM),sums={};
   Object.keys(LIST).forEach(kc=>{if(kc.slice(0,7)!==ym)return;LIST[kc].forEach(o=>(o.it.tags||[]).forEach(g=>sums[g]=(sums[g]||0)+o.v))});
   const q=(($('#mtsearch')||{}).value||'').trim().toLowerCase();
-  $('#mtl').innerHTML=S.tags.filter(g=>g.n.toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n,'pt-BR')).map(g=>`<div class="mtr" data-a="${MTE?'tedit':'tagopen'}" data-n="${esc(g.n)}"><span class="tgs" style="background:${TC[g.c]||TC.cinza}"></span><b>${esc(g.n)}</b>${MTE?`<button class="dr" data-a="tdel" data-n="${esc(g.n)}" aria-label="apagar tag">${SV.trash}</button><button data-a="tedit" data-n="${esc(g.n)}" aria-label="editar tag">${IC.pencil}</button>`:`<span class="v">${brl(sums[g.n]||0)}</span>`}</div>`).join('')||`<div class="mtempty">${S.tags.length?'nenhuma tag encontrada':'nenhuma tag ainda.<br>toque no ícone de tag com + para criar.'}</div>`}
+  $('#mtl').innerHTML=S.tags.filter(g=>g.n.toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n,'pt-BR')).map(g=>`<div class="mtr" data-a="tagopen" data-n="${esc(g.n)}"><span class="tgs" style="background:${TC[g.c]||TC.cinza}"></span><b>${esc(g.n)}</b>${MTE?`<button class="dr" data-a="tdel" data-n="${esc(g.n)}" aria-label="apagar tag">${SV.trash}</button><button data-a="tedit" data-n="${esc(g.n)}" aria-label="editar tag">${IC.pencil}</button>`:`<span class="v">${brl(sums[g.n]||0)}</span>`}</div>`).join('')||`<div class="mtempty">${S.tags.length?'nenhuma tag encontrada':'nenhuma tag ainda.<br>toque no ícone de tag com + para criar.'}</div>`}
 document.addEventListener('input',e=>{if(e.target.id==='mtsearch')renderMTL()});
 MACT.mtedit=()=>{MTE=!MTE;renderTagsM()};
 /* aba menu no celular */
