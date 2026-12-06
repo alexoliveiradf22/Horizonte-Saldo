@@ -279,6 +279,23 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-
 .nfl{display:flex;gap:8px}.nfl input{flex:1;min-width:0}
 .nfres{max-height:46vh;overflow:auto;margin:6px 0}
 .nflb{grid-column:1/-1;margin:4px 0 0;color:var(--mut);font-size:13px}
+.nfres small strong{color:var(--ink);font-weight:700}.bdel{margin-left:10px;display:inline-flex;align-items:center;gap:6px;color:var(--bad)}.bdel .ico{width:16px;height:16px}.bdgo{background:var(--bad)!important;border-color:var(--bad)!important}
+.it2 .tx small{white-space:normal;overflow:visible}
+.fl .catb{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--line);position:relative}
+.fl .catb>span{flex:1;color:var(--ink2)}
+.catdd{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:7px 10px 7px 12px;font:inherit;font-size:14px;cursor:pointer;max-width:70%}
+.catdd b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.catdd svg{flex:none;color:var(--ink2);transition:transform .15s}
+.catdd[aria-expanded="true"] svg{transform:rotate(180deg)}
+.catdd i,.catm i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.catm{position:absolute;right:0;top:calc(100% - 4px);z-index:20;width:min(260px,86vw);max-height:300px;overflow:auto;background:var(--card,var(--bg));border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px}
+.catm.up{top:auto;bottom:calc(100% - 4px)}
+.catm button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;padding:10px;border-radius:10px;cursor:pointer}
+.catm button:hover{background:var(--bg2)}.catm button.on{background:var(--acc2);font-weight:600}
+.catm button span{flex:1}.catm small{font-size:11px;color:var(--ok)}.catm u{text-decoration:none;color:var(--acc);font-weight:700}
+.catm .catnew{color:var(--acc);font-weight:600;border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px}
+.catsug{border:0;background:var(--acc2);color:var(--acc);border-radius:999px;padding:6px 12px;margin:8px 0 6px;font:inherit;font-size:12px;cursor:pointer}.catsug b{font-weight:700}
+.nfch{display:flex;flex-wrap:wrap;gap:6px}.nfch .tag{cursor:pointer}
+.nfres .nfn{display:block;font-size:11px;opacity:.75;margin-top:2px}
 </style>
 <script>
 {
@@ -398,10 +415,26 @@ const CATS_D={cartao:'Cartão de crédito',financ:'Financiamento',emprest:'Empr�
 const ST={acabou:{t:'acabou',c:'var(--bad)'},pouco:{t:'tem pouco',c:'var(--warn)'},ok:{t:'em casa',c:'var(--ok)'}};
 const stOf=i=>i.status||'ok';
 const setSt=(i,st)=>{i.status=st;i.onList=st!=='ok';i.cart=false;if(st==='ok'){i.buyQty=0;if(+i.ideal>0)i.stock=Math.max(+i.stock||0,+i.ideal)}else if(st==='acabou')i.stock=0};
-const det=i=>[i.marca,i.tam,i.emb,i.onde?'fica '+i.onde:'',i.price?'R$ '+num(i.price)+(i.unit?'/'+i.unit:''):''].map(v=>String(v||'').trim()).filter(Boolean);
+const det=i=>[i.marca,i.tam,i.emb,i.onde?'fica '+i.onde:'',i.price?'R$ '+nfR(i.price)+(i.unit?'/'+i.unit:''):''].map(v=>String(v||'').trim()).filter(Boolean);
+/* na lista de casa: também a última compra (quantidade × preço = total) */
+const detT=i=>{const d=det(i);if(i.price&&+i.qtd>0)d[d.length-1]=(num(i.qtd)+' '+(i.unit||'un')+' × R$ '+nfR(i.price)+' = R$ '+nfR(i.total||i.qtd*i.price)).replace(/ /g,'\u00a0');return d};
 const lista=()=>S.compras.items.filter(i=>stOf(i)!=='ok');
 const UNITS=['un','kg','g','L','ml','pct','cx','dz','rolo','lata','garrafa'];
-const cats=()=>[...new Set(['Mercado','Hortifruti','Açougue','Padaria','Limpeza','Higiene','Farmácia','Pet',...S.compras.items.map(i=>i.cat).filter(Boolean)])];
+const CATB=['Mercado','Hortifruti','Açougue','Padaria','Frios e laticínios','Bebidas','Limpeza','Higiene','Farmácia','Pet'];
+const CATC={'Mercado':'#ff5a1f','Hortifruti':'#2fa84f','Açougue':'#d93a2b','Padaria':'#c98a2b','Frios e laticínios':'#4a90d9','Bebidas':'#8e5bd6','Limpeza':'#19a3a3','Higiene':'#e05a9a','Farmácia':'#3a7d44','Pet':'#8a6d3b'};
+const cats=()=>[...new Set([...CATB,...S.compras.items.map(i=>i.cat).filter(c=>c&&!PATCAT.includes(c))])];
+const PATCAT=['bens','veiculo','imovel','moveis','eletro'];
+/* categoria do mercado sugerida pelo nome do item */
+const SHOPR=[['Frios e laticínios',/^(leite|queijo|iogurte|manteiga|margarina|requeijao|creme de leite|bebida lactea|presunto|mortadela|salsicha|salame|peito de peru|nata|coalhada|doce de leite|leite condensado)\b/],
+ ['Higiene',/^(sabonete|shampoo|condicionador|kit shampoo|creme dental|escova dental|fio dental|desodorante|papel higienico|absorvente|fralda|creme de tratamento|creme para pentear|hidratante|aparelho de barbear|lamina|cotonete|algodao|enxaguante|protetor solar)\b/],
+ ['Limpeza',/^(detergente|lava louca|sabao|amaciante|desinfetante|agua sanitaria|alvejante|saco de lixo|esponja|multiuso|limpador|limpa|papel toalha|vassoura|rodo|pano|lustra|tira manchas|cloro|inseticida|odorizador|guardanapo|palito)\b/],
+ ['Açougue',/^(carne|frango|peito|coxa|sobrecoxa|asa|file|costela|linguica|bife|patinho|acem|alcatra|picanha|maminha|fraldinha|musculo|cupim|moida|suino|suina|bovina|pernil|lombo|bisteca|peixe|tilapia|sardinha fresca|camarao|hamburguer)\b/],
+ ['Hortifruti',/^(banana|maca|laranja|limao|tomate|cebola|alho(?! granulado)|batata|cenoura|alface|couve|repolho|abobora|abobrinha|pepino|pimentao|mamao|melao|melancia|uva|abacaxi|manga|morango|mandioca|inhame|chuchu|beterraba|brocolis|coentro|cheiro verde|salsa|cebolinha|pera|kiwi|abacate|goiaba|maracuja|tangerina|mexerica|ovos?)\b/],
+ ['Padaria',/^(pao|paes|rosquinha|bolo|torrada|bisnaguinha|broa|sonho|biscoito de polvilho|pao de queijo)\b/],
+ ['Bebidas',/^(refrigerante|refresco|suco|agua(?! sanitaria)|cerveja|vinho|cha|energetico|isotonico|achocolatado liquido|bebida)\b/],
+ ['Farmácia',/^(dipirona|paracetamol|ibuprofeno|remedio|curativo|band aid|vitamina|soro|termometro|antisseptico|alcool 70|gaze|esparadrapo)\b/],
+ ['Pet',/^(racao|petisco|areia (para )?gato|areia sanitaria|coleira|tapete higienico)\b/]];
+function shopCat(n){const k=nfKey(n);for(const [c,r] of SHOPR)if(r.test(k))return c;return 'Mercado'}
 let flt=null;
 
 /* ---------- telas ---------- */
@@ -450,9 +483,9 @@ V_.casa=()=>{const T=tab.casa;let body='',sqH='';const R0=S.cardapio.recipes;
      :`<div class="mk-empty">Nada faltando. Quando algo acabar ou estiver no fim, marque abaixo.</div>`}
    ${px.length?`<div class="mk-b"><a class="btn lt2" href="${wa}" target="_blank" rel="noopener">${I('chat')} Mandar no WhatsApp</a>${hasSrv()?`<button class="btn lt2 lk" data-a="sharelink" aria-label="Link da lista">${I('link')}</button>`:''}</div>`:''}</div>
    ${sqH=`<div class="sq">${['acabou','pouco','ok'].map(k=>`<button class="${flt===k?'on':''} ${flt&&flt!==k?'off':''}" data-flt="${k}" aria-pressed="${flt===k}"><i style="background:${ST[k].c}">${I(k==='acabou'?'minus':k==='pouco'?'excl':'check')}</i><b>${cnt(k)}</b><span>${ST[k].t}</span></button>`).join('')}</div>`}</div><div class="colR">
-   <div class="sec" style="padding-top:22px"><span class="h3">${flt?{acabou:'Acabou',pouco:'Têm pouco',ok:'Em casa'}[flt]:'Tudo que você usa'}</span><b>${all.length} ${all.length===1?'item':'itens'}</b></div>
+   <div class="sec" style="padding-top:22px"><span class="h3">${flt?{acabou:'Acabou',pouco:'Têm pouco',ok:'Em casa'}[flt]:'Tudo que você usa'}</span><b>${all.length} ${all.length===1?'item':'itens'}</b>${flt&&all.length?`<button class="btn sm bdel" data-a="bulkdel">${I('trash')}<span>Apagar todos</span></button>`:''}</div>
    <div class="itg">${all.map(i=>{const st=stOf(i);return `<div class="it2" data-id="${i.id}"><div class="av" style="${i.foto?'':st==='ok'?'':`background:${ST[st].c};color:#fff`}">${i.foto?`<img src="${i.foto}" alt="">`:esc((String(i.name)[0]||'?').toUpperCase())}</div>
-     <div class="tx" data-open="item:${i.id}"><b>${esc(i.name)}</b><small>${det(i).map(esc).join(' · ')||'toque para anotar marca e tamanho'}</small></div>
+     <div class="tx" data-open="item:${i.id}"><b>${esc(i.name)}</b><small>${detT(i).map(esc).join(' · ')||'toque para anotar marca e tamanho'}</small></div>
      <div class="it2-a"><button class="tag ${st==='pouco'?'on':''}" style="--c:var(--warn)" data-st2="${i.id}:${st==='pouco'?'ok':'pouco'}">${st==='pouco'?'tem pouco':'Tem pouco'}</button><button class="tag ${st==='acabou'?'on':''}" style="--c:var(--bad)" data-st2="${i.id}:${st==='acabou'?'ok':'acabou'}">${st==='acabou'?'acabou':'Acabou'}</button>${st!=='ok'?`<button class="ib" data-st2="${i.id}:ok" aria-label="Voltar para em casa">${I('undo')}</button>`:''}</div></div>`}).join('')||`<div class="empty">Nenhum item aqui.</div>`}</div>
    ${flt?`<button class="btn wide vt" data-flt="${flt}">Ver todos os itens</button>`:''}
    <form class="new" data-qa><input id="qa" placeholder="Novo item em casa (ex.: amaciante)" autocomplete="off" enterkeyhint="done"><button class="btn pri" type="submit">Adicionar</button></form><button class="btn wide nfm" data-a="nfimp">${I('file')} Importar nota fiscal</button></div></div>`}
@@ -476,7 +509,8 @@ const stkH=()=>{const k=document.querySelector('.stk');document.documentElement.
 window.addEventListener('resize',stkH);
 /* só a parte de baixo rola: o cabeçalho fixo fica fora da área de rolagem */
 const scr=()=>document.querySelector('#app .scr');let lastKey='';
-function render(){const key=V+':'+(tab[V]||''),old=scr(),keep=old&&key===lastKey?old.scrollTop:0;lastKey=key;
+function fixCats(){try{(S.compras.items||[]).forEach(i=>{if(!i.cat||PATCAT.includes(i.cat)){i.cat=shopCat(i.name);i.catAuto=true}})}catch(e){}}
+function render(){fixCats();const key=V+':'+(tab[V]||''),old=scr(),keep=old&&key===lastKey?old.scrollTop:0;lastKey=key;
  const app=$('#app');app.innerHTML=V_[V]();const k=app.querySelector('.stk'),sc=document.createElement('div');sc.className='scr';
  if(k){while(k.nextSibling)sc.appendChild(k.nextSibling)}else{while(app.firstChild)sc.appendChild(app.firstChild)}
  const sd=sc.querySelector('.side3');if(sd){const row=document.createElement('div');row.className='body2';row.appendChild(sc);row.appendChild(sd);app.appendChild(row)}else app.appendChild(sc);sc.scrollTop=keep;requestAnimationFrame(stkH);drawRecs();
@@ -561,23 +595,27 @@ const CAMPOS=[['marca','Marca','Ex.: Ypê'],['tam','Tamanho','Ex.: 500 ml'],['em
 const EXPL={ok:'Tá em casa. Quando estiver no fim, marque aqui.',pouco:'Já está em “Na próxima compra trazer”, como tem pouco.',acabou:'Já está em “Na próxima compra trazer”, como acabou.'};
 function itemPage(id){const x=find('item',id);if(!x)return;close();document.querySelectorAll('.pg').forEach(p=>p.remove());
  const pg=document.createElement('div');pg.className='pg';pg.dataset.id=id;document.body.appendChild(pg);drawItem(pg,x);try{history.pushState({pg:1},'')}catch(e){}}
+const CHV='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+function catBox(x){const sug=shopCat(x.name),cur=x.cat||sug;
+ return `<div class="catb"><span>Categoria</span><button class="catdd" data-a="catdd" aria-haspopup="listbox" aria-expanded="false"><i style="--c:${CATC[cur]||'var(--ink2)'}"></i><b>${esc(cur)}</b>${CHV}</button>
+ <div class="catm" role="listbox" hidden>${cats().map(c=>`<button class="${c===cur?'on':''}" role="option" data-catset="${esc(c)}"><i style="--c:${CATC[c]||'var(--ink2)'}"></i><span>${esc(c)}</span>${c===sug?'<small>sugerida</small>':''}${c===cur?'<u>✓</u>':''}</button>`).join('')}<button class="catnew" data-a="catnew">+ Nova categoria…</button></div></div>${cur===sug?'':`<button class="catsug" data-catset="${esc(sug)}">Sugestão pelo nome: <b>${esc(sug)}</b> · usar</button>`}`}
 function drawItem(pg,x){const st=stOf(x);
  pg.innerHTML=`<div class="pg-in"><div class="pg-top"><button class="ib bx" data-a="pgback" aria-label="Voltar">${I('back')}</button><span>Mercado</span><span style="width:44px"></span></div>
  <div class="foto">${x.foto?`<img src="${x.foto}" alt="Foto da embalagem"><button class="btn sm fb" data-a="foto">Trocar foto</button>`:`<div class="fi">${I('camera')}</div><b>Foto da embalagem</b><small>Assim ninguém erra no mercado</small><button class="btn sm fb" data-a="foto">Adicionar foto</button>`}</div>
  <div class="pg-h"><input class="nm" data-f="name" value="${esc(x.name)}" aria-label="Nome do item"><span class="pill" style="background:${ST[st].c}">${st==='ok'?'tem bastante':ST[st].t}</span></div>
  <div class="box"><b class="bt">Como está em casa</b><div class="st3">${[['ok','Tem bastante','check'],['pouco','Tem pouco','excl'],['acabou','Acabou','minus']].map(([k,t,i])=>`<button class="${st===k?'on':''}" style="--c:${ST[k].c}" data-pst="${k}">${I(i)}${t}</button>`).join('')}</div><p>${EXPL[st]}</p></div>
  <div class="box fl">${CAMPOS.map(([k,l,ph])=>`<label><span>${l}</span><input data-f="${k}" value="${esc(x[k]||'')}" placeholder="${ph}"></label>`).join('')}
-  <label><span>Categoria</span><select data-f="cat">${cats().map(c=>`<option ${c===x.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+  ${catBox(x)}
   <label><span>Unidade</span><select data-f="unit">${UNITS.map(u=>`<option ${u===x.unit?'selected':''}>${u}</option>`).join('')}</select></label>
   <label><span>Preço</span><input data-f="price" inputmode="decimal" value="${x.price?num(x.price):''}" placeholder="Ex.: 12,90"></label>
   <label><span>Quantidade comprada</span><input data-f="qtd" inputmode="decimal" value="${x.qtd?num(x.qtd):''}" placeholder="Ex.: 2"></label>
-  <label><span>Nome na nota</span><input data-f="nota" value="${esc(x.nota||'')}" placeholder="Ex.: ARROZ TP1 5KG"></label>${x.lastBuy?`<p class="nflb">Última compra: ${fd(parse(x.lastBuy))}${x.price?` · R$ ${num(x.price)}${x.unit?'/'+esc(x.unit):''}`:''}</p>`:''}</div>
+  <label><span>Nome na nota</span><input data-f="nota" value="${esc(x.nota||'')}" placeholder="Ex.: ARROZ TP1 5KG"></label>${x.lastBuy?`<p class="nflb">Última compra: ${fd(parse(x.lastBuy))}${x.price?` · ${num(x.qtd||1)} ${esc(x.unit||'un')} × R$ ${nfR(x.price)} = <b>R$ ${nfR(x.total||(x.qtd||1)*x.price)}</b>`:''}</p>`:''}</div>
  <button class="btn wide del" data-a="pgdel">Apagar item</button></div>
  <div class="pg-bot"><button class="btn wide big" data-a="pgbuy">${I('check')} ${st==='ok'?'Voltar':'Comprei'}</button></div>`}
 const pgItem=()=>{const p=document.querySelector('.pg:not(.rp)');return p&&find('item',p.dataset.id)};
 let pgT=null;
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f,x=f&&pgItem();if(!x)return;let v=e.target.value;
- if(f==='price'||f==='qtd')v=money(v)||0;if(f==='name'){if(!v.trim())return;v=v.trim()}x[f]=v;lsSet('compras',S.compras);clearTimeout(pgT);pgT=setTimeout(()=>save('compras'),600)});
+ if(f==='price'||f==='qtd')v=money(v)||0;if(f==='price'||f==='qtd'){const q=f==='qtd'?v:(+x.qtd||0),p=f==='price'?v:(+x.price||0);x.total=Math.round(q*p*100)/100}if(f==='name'){if(!v.trim())return;v=v.trim()}if(f==='name'&&x.catAuto){const nc=shopCat(v);if(nc!==x.cat){x.cat=nc;const cb=document.querySelector('.catb');if(cb)cb.outerHTML=catBox(Object.assign({},x,{name:v}))}}x[f]=v;lsSet('compras',S.compras);clearTimeout(pgT);pgT=setTimeout(()=>save('compras'),600)});
 document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f==='cat'||f==='unit'){const x=pgItem();if(x){x[f]=e.target.value;save('compras')}}});
 const pgClose=()=>{const wasItem=!!document.querySelector('.pg:not(.rp)');document.querySelectorAll('.pg').forEach(p=>p.remove());clearTimeout(pgT);if(wasItem)save('compras');render()};
 window.addEventListener('popstate',()=>{if(document.querySelector('.pg'))pgClose()});
@@ -684,7 +722,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pst],[data
 });
 document.addEventListener('submit',e=>{if(!e.target.matches('[data-qa]'))return;e.preventDefault();const inp=e.target.querySelector('input'),n=inp?inp.value.trim():'';if(!n)return;
  let i=S.compras.items.find(x=>String(x.name).toLowerCase()===n.toLowerCase());
- if(!i){i={id:uid(),name:n[0].toUpperCase()+n.slice(1),unit:'un',price:0,cat:'Mercado',status:'ok',created:iso(today())};S.compras.items.push(i);toast(i.name+' adicionado em casa')}else toast(i.name+' já existe');
+ if(!i){i={id:uid(),name:n[0].toUpperCase()+n.slice(1),unit:'un',price:0,cat:shopCat(n),catAuto:true,status:'ok',created:iso(today())};S.compras.items.push(i);toast(i.name+' adicionado em casa')}else toast(i.name+' já existe');
  save('compras');flt=stOf(i);render();const el=document.querySelector(`.it2[data-id="${i.id}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1600)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.querySelector('.ov'))close();else if(document.querySelector('.pg'))pgBack()}
  if(e.key==='Enter'&&FX&&document.querySelector('.ov [data-a=savef]')&&e.target.tagName==='INPUT')saveForm()});
@@ -698,8 +736,40 @@ new MutationObserver(()=>{clearTimeout(negPaint.t);negPaint.t=setTimeout(()=>neg
 const NFU={UN:'un',UND:'un',UNID:'un',UNI:'un',PC:'un','PÇ':'un',PCA:'un',KG:'kg',KGS:'kg',G:'g',GR:'g',L:'L',LT:'L',LTS:'L',LITRO:'L',ML:'ml',PCT:'pct',PT:'pct',PAC:'pct',PACOTE:'pct',SC:'pct',SACO:'pct',CX:'cx',CXA:'cx',CAIXA:'cx',DZ:'dz',DUZIA:'dz',RL:'rolo',ROLO:'rolo',LATA:'lata',LA:'lata',GF:'garrafa',GFA:'garrafa',GARRAFA:'garrafa',FD:'fardo',FARDO:'fardo',BD:'bandeja',BDJ:'bandeja',BANDEJA:'bandeja'};
 const nfUn=u=>{u=String(u||'').trim().toUpperCase().replace(/[^A-ZÇ]/g,'');return NFU[u]||(u?u.toLowerCase():'')};
 const nfN=v=>{v=String(v==null?'':v).replace(/[^\d.,-]/g,'');if(!v)return 0;return +(/,/.test(v)?v.replace(/\./g,'').replace(',','.'):v)||0};
+const nfR=v=>(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const nfKey=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const nfNome=s=>{s=String(s||'').replace(/\s+/g,' ').trim().toLowerCase();return s.replace(/(^|\s)\S/g,m=>m.toUpperCase())};
+/* ---------- nome, marca, tamanho e embalagem a partir da descrição da nota ---------- */
+const NFP=[['kit shp cond','Kit shampoo + condicionador'],['bisc cream cracker','Biscoito cream cracker'],['bisc salg','Biscoito salgado'],['bisc','Biscoito'],['sab barra','Sabonete em barra'],['sab liq','Sabonete líquido'],['sab po','Sabão em pó'],['sabao po','Sabão em pó'],['sabao barra','Sabão em barra'],['desod roll on','Desodorante roll-on'],['desod aer','Desodorante aerossol'],['desod','Desodorante'],['lava louca liq','Detergente'],['lava louca','Detergente'],['deterg','Detergente'],['creme dental liq','Creme dental líquido'],['creme dental','Creme dental'],['creme tratamento','Creme de tratamento'],['creme leite','Creme de leite'],['massa tapioca','Massa de tapioca'],['flocao milho','Flocão de milho'],['flocao arroz','Flocão de arroz'],['refresco po','Refresco em pó'],['refresco','Refresco'],['bebida lact','Bebida láctea'],['farinha trigo','Farinha de trigo'],['farinha mandioca','Farinha de mandioca'],['sal iodado','Sal'],['acucar cristal','Açúcar cristal'],['acucar refinado','Açúcar refinado'],['acucar','Açúcar'],['cafe','Café'],['ovo branco','Ovos brancos'],['ovo vermelho','Ovos vermelhos'],['ovo','Ovos'],['alho granulado','Alho granulado'],['pimenta reino','Pimenta-do-reino'],['paprica defumada','Páprica defumada'],['paprica','Páprica'],['tempero','Tempero'],['leite uht','Leite'],['leite po','Leite em pó'],['leite cond','Leite condensado'],['leite','Leite'],['fermento po quimico','Fermento químico'],['fermento','Fermento'],['rosquinha','Rosquinha'],['saco lixo','Saco de lixo'],['azeite oliva','Azeite de oliva'],['oleo soja','Óleo de soja'],['feijao carioca','Feijão carioca'],['feijao preto','Feijão preto'],['feijao','Feijão'],['arroz','Arroz'],['milho pipoca','Milho de pipoca'],['macarrao','Macarrão'],['maca','Maçã'],['cebola','Cebola'],['laranja','Laranja'],['banana','Banana'],['tomate','Tomate'],['batata','Batata'],['papel hig','Papel higiênico'],['amaciante','Amaciante'],['agua sanit','Água sanitária'],['refrig','Refrigerante'],['iogurte','Iogurte'],['queijo','Queijo'],['presunto','Presunto'],['manteiga','Manteiga'],['margarina','Margarina']];
+const NFAB={trad:'tradicional',liq:'líquido',po:'em pó',sch:'sachê',feij:'feijão',arr:'arroz',av:'aves',peix:'peixe',c:'com',marac:'maracujá',iog:'iogurte',laran:'laranja',shp:'shampoo',cond:'condicionador',morango:'morango',coco:'coco',tp1:'tipo 1',tipo1:'tipo 1',t1:'tipo 1',ref:'refinado',refinado:'refinado',integ:'integral',desn:'desnatado',semi:'semidesnatado',extraforte:'extraforte',choc:'chocolate',baun:'baunilha',morang:'morango',tang:'tangerina',uva:'uva',limao:'limão',maca:'maçã',abac:'abacaxi',bco:'branco',pto:'preto',verm:'vermelho',orig:'original',tradic:'tradicional',zero:'zero',diet:'diet',light:'light',men:'men'};
+const NFACE={coracoes:'corações',ype:'ypê',nivea:'nívea',garca:'garça',quata:'quatá',orquideas:'orquídeas',limao:'limão',acai:'açaí',feijao:'feijão',pao:'pão',oleo:'óleo',macarrao:'macarrão',acucar:'açúcar',cafe:'café',maca:'maçã',mamao:'mamão',melao:'melão',sabao:'sabão',algodao:'algodão',frances:'francês',file:'filé',parmesao:'parmesão',requeijao:'requeijão',agua:'água',louca:'louça',lactea:'láctea',sache:'sachê',flocao:'flocão',limpador:'limpador',maionese:'maionese',salsicha:'salsicha',linguica:'linguiça',frango:'frango',costela:'costela',suina:'suína',bovina:'bovina',acougue:'açougue',umido:'úmido',sabonete:'sabonete',condicionador:'condicionador',higienico:'higiênico',sanitaria:'sanitária',petisco:'petisco',natural:'natural',organico:'orgânico',italiano:'italiano',chocolate:'chocolate',maracuja:'maracujá',pessego:'pêssego',limao2:'limão'};
+const NFDESC=new Set(['tipo','tipo1','tp1','t1','branco','integral','extra','virgem','tradicional','trad','crua','cristal','refinado','premium','grande','neutro','liq','po','c','extraforte','defumada','granulado','iodado','uht','comum','gala','prata','nanica','kg','un','sch','retangular','invisible','men','babosa','orquideas','preto','classico','class','original','zero','fresco','resfriado','congelado']);
+const NFEMB={bdj:'Bandeja',bd:'Bandeja',pct:'Pacote',pac:'Pacote',cx:'Caixa',fr:'Frasco',lt:'Lata',lata:'Lata',gf:'Garrafa',sc:'Saco',pt:'Pote',pote:'Pote',refil:'Refil',sache:'Sachê',sch:'Sachê',tb:'Tubo',bisn:'Bisnaga',bisnaga:'Bisnaga',fd:'Fardo'};
+const NFTAM=/^(?:c\/)?(\d+(?:[.,]\d+)?)(?:x(\d+(?:[.,]\d+)?))?(ml|l|lt|lts|g|gr|grs|kg|un|und|m|mt|mts|cm)\.?$/i;
+function nfTamFmt(m){let n=m[2]||m[1],u=m[3].toLowerCase();u={l:'L',lt:'L',lts:'L',gr:'g',grs:'g',und:'un',mt:'m',mts:'m'}[u]||u;return (m[2]?m[1]+' × ':'')+n.replace('.',',')+' '+u}
+function nfInfo(d){const raw=String(d||'').replace(/[+]/g,' + ').replace(/\s+/g,' ').trim();const T=raw.split(' ').filter(Boolean);const K=T.map(t=>nfKey(t.replace(/^c\//i,'c ').replace(/\//g,' ')).split(' ')[0]||'');
+ /* produto: o prefixo mais longo do dicionário */
+ let nome='',n=0;const kk=nfKey(raw.replace(/[+]/g,' '));for(const [p,v] of NFP){if((kk+' ').startsWith(p+' ')){nome=v;n=p.split(' ').length;break}}
+ let i0=0;if(n){let c=0,i=0;const ks=kk.split(' ');while(i<T.length&&c<n){const tk=nfKey(T[i].replace(/[+]/g,' '));if(tk)c+=tk.split(' ').length;i++}i0=i}
+ const rest=T.slice(i0);let tam='',emb='',ti=-1;
+ rest.forEach((t,i)=>{const m=t.replace(/,/g,'.').match(NFTAM);if(m&&!tam&&!(m[3].toLowerCase()==='un'&&!/^c\//i.test(t)&&+m[1]<2)){tam=nfTamFmt(m);ti=i}});
+ const k2=rest.map(t=>nfKey(t).split(' ')[0]||'');
+ k2.forEach((k,i)=>{if(!emb&&NFEMB[k]&&i!==ti)emb=NFEMB[k]});
+ /* marca: palavras entre o produto e o tamanho (ou logo depois dele), sem as que descrevem o produto */
+ const isD=(k,t)=>NFDESC.has(k)||NFEMB[k]||/^\d/.test(t)||/^c\//i.test(t)||t.length<2;
+ let cand=[];const fim=ti>=0?ti:rest.length;for(let i=0;i<fim;i++){if(/^\d{1,2}$/.test(rest[i])&&!cand.length&&i+1<fim&&!isD(k2[i+1],rest[i+1])){cand.push(i);continue}if(isD(k2[i],rest[i])){if(cand.length)break;continue}cand.push(i)}
+ if(!cand.length&&ti>=0){for(let i=ti+1;i<rest.length;i++){if(isD(k2[i],rest[i])){if(cand.length)break;continue}cand.push(i);if(cand.length===2)break}}
+ const unidKg=/\bkg\b/i.test(raw)&&!tam;if(unidKg||!nome)cand=nome?[]:cand; /* hortifrúti por kg: sem marca */
+ if(cand.length>2)cand=cand.slice(0,/^\d/.test(rest[cand[0]])?2:1);
+ const ac=w=>NFACE[nfKey(w)]||w.toLowerCase();const tc=s=>s.split(' ').map(ac).join(' ').replace(/(^|[\s-])\S/g,m=>m.toUpperCase());
+ const marca=cand.length?tc(cand.map(i=>rest[i]).join(' ')):'';
+ /* o que sobrou vira o complemento do nome (por extenso) */
+ const usado=new Set([...cand,ti]);const sobra=rest.map((t,i)=>usado.has(i)?null:t).filter(Boolean).filter(t=>!NFEMB[nfKey(t)]&&!/^(kg|class)$/i.test(t))
+  .map(t=>t.split('/').map(p=>{const k=nfKey(p);return NFAB[k]||(/^\d/.test(p)?p.toLowerCase():NFACE[k]||k)}).join(' ')).join(' ').replace(/\s+/g,' ').trim();
+ if(!nome){/* produto fora do dicionário: primeira(s) palavra(s) antes da marca */const base=rest.slice(0,cand.length?cand[0]:Math.min(2,rest.length));nome=tc(base.map(t=>NFAB[nfKey(t)]||t).join(' '))||tc(raw)}
+ let full=nome+(sobra&&!/^(em pó|com)$/.test(sobra)?' '+sobra:'');
+ full=full.replace(/\bem pó em pó\b/g,'em pó').replace(/\s+/g,' ').trim();full=full.charAt(0).toUpperCase()+full.slice(1);
+ return {nome:full,marca,tam,emb}}
 const nfRow=(d,q,u,v,t)=>{d=String(d||'').replace(/^\s*\d{1,3}\s+(\d{6,14}\s+)?/,'').replace(/\s+/g,' ').trim();q=nfN(q)||1;v=nfN(v);t=nfN(t);if(!v&&t)v=t/q;if(!d||d.length<2||!(v>0))return null;return {d,q,u:nfUn(u),v:Math.round(v*100)/100}};
 
 function nfXML(t){const x=new DOMParser().parseFromString(t,'text/xml'),g=(p,n)=>{const e=p.getElementsByTagName(n)[0];return e?e.textContent:''};
@@ -727,8 +797,13 @@ function nfTexto(t){t=String(t||'').replace(/\r/g,'');const L=t.split('\n').map(
  /* 4) PDF detalhado da Sefaz: "1 ROSQUINHA RANCHEIRO 600G COCO 1,0000 UN 3,99" (o valor é o total da linha) */
  const det4=new RegExp('^\\d{1,3}\\s+(.+?)\\s+(\\d+,\\d{2,4})\\s+'+UNRX+'\\s+(\\d{1,3}(?:\\.\\d{3})*,\\d{2})$','i');
  L.forEach(l=>{const k=l.replace(/\s+/g,' ').match(det4);if(k){const r=nfRow(k[1],k[2],k[3],'',k[4]);if(r)out.push(r)}});if(out.length)return out;
+ /* 5) qualquer linha "[nº] [código] DESCRIÇÃO quantidade UNIDADE [x] [valor unit.] valor" (outros mercados e estados) */
+ const gen=new RegExp('^(?:\\d{1,3}\\s+)?(?:\\d{4,14}\\s+)?(.*?[A-Za-zÀ-ú]{2}.*?)\\s+'+NUM+'\\s*'+UNRX+'\\.?\\s*(?:[xX*]\\s*)?(?:R\\$\\s*)?'+NUM+'(?:\\s+(?:R\\$\\s*)?'+NUM+')?\\s*\\S?$','i');
+ const g5=[];L.forEach(l=>{const k=l.replace(/\s+/g,' ').match(gen);if(!k)return;const r=k[5]?nfRow(k[1],k[2],k[3],k[4],k[5]):nfRow(k[1],k[2],k[3],'',k[4]);if(r)g5.push(r)});
  L.forEach((l,i)=>{let k=l.match(one);if(k&&/[a-z]{2}/i.test(k[1])){const r=nfRow(k[1],k[2],k[3],k[4],k[5]);if(r){out.push(r);return}}k=l.match(two);if(k&&i>0){const r=nfRow(L[i-1],k[1],k[2],k[3],k[4]);if(r)out.push(r)}});
- return out}
+ return out.length?out:g5}
+/* o texto da nota é guardado para conferir se a soma dos produtos bate com o total escrito nela */
+const nfTotal=t=>String(t||'');
 
 const nfLoad=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`)){const w=()=>ok();setTimeout(w,50);return}const s=document.createElement('script');s.src=src;s.onload=()=>ok();s.onerror=()=>no(new Error('sem internet para carregar o leitor'));document.head.appendChild(s)});
 async function nfPDF(file){await nfLoad('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -744,30 +819,52 @@ async function nfPDF(file){await nfLoad('https://cdnjs.cloudflare.com/ajax/libs/
  return txt}
 async function nfFoto(file){await nfLoad('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const r=await Tesseract.recognize(file,'por');return r.data.text}
 
-let NFUNDO=null;window.__bus={S:()=>S};
-function nfAplicar(rows,orig){if(!rows.length){nfFalhou(orig);return}
+let NFUNDO=null;
+/* apagar de uma vez todos os itens do filtro escolhido (Acabou, Tem pouco ou Em casa) */
+const FLTN={acabou:'Acabou',pouco:'Tem pouco',ok:'Em casa'};
+function bulkAsk(){const L=S.compras.items.filter(i=>stOf(i)===flt);if(!L.length)return;
+ sheet(`<h2>Apagar ${L.length} ${L.length===1?'item':'itens'}?</h2><p class="lead">Todos os itens de “${FLTN[flt]}” saem da sua lista de casa (com marca, preço e foto). Logo depois dá para desfazer.</p>
+ <div class="nfres">${L.map(i=>`<div class="row"><div class="tx"><b>${esc(i.name)}</b>${det(i).length?`<small>${det(i).map(esc).join(' · ')}</small>`:''}</div></div>`).join('')}</div>
+ <div class="acts"><button class="btn" data-a="nfok">Cancelar</button><button class="btn pri bdgo" data-a="bulkgo">Apagar ${L.length} ${L.length===1?'item':'itens'}</button></div>`)}
+function bulkGo(){const st=flt,L=S.compras.items.filter(i=>stOf(i)===st);if(!L.length){close();return}NFUNDO=JSON.stringify(S.compras.items);
+ S.compras.items=S.compras.items.filter(i=>stOf(i)!==st);save('compras');render();
+ sheet(`<h2>${L.length} ${L.length===1?'item apagado':'itens apagados'}</h2><p class="lead">A lista de “${FLTN[st]}” ficou vazia.</p><div class="acts"><button class="btn" data-a="nfundo">Desfazer</button><button class="btn pri" data-a="nfok">Pronto</button></div>`)}window.__bus={S:()=>S};
+/* antes de importar: pergunta o nome do mercado (nome fantasia), que vai para "Onde compra" de todos os itens da nota */
+let NFPEND=null;
+function nfAplicar(rows,orig,docT){if(!rows.length){nfFalhou(orig);return}NFPEND={rows,orig,docT};
+ const L=[...new Set(S.compras.items.map(i=>String(i.loja||'').trim()).filter(Boolean))].slice(0,8),ult=lsGet('nf_loja')||'';
+ const tot=rows.reduce((s,r)=>s+r.v*r.q,0),nU=new Set(rows.map(r=>nfKey(r.d)+'|'+r.v)).size;
+ sheet(`<h2>Onde você comprou?</h2><p class="lead">Encontrei ${nU} ${nU===1?'produto':'produtos'} (R$ ${nfR(tot)}). Escreva o nome do mercado como você conhece (ex.: Atacadão), não o nome da empresa da nota. Ele vai para “Onde compra” de todos os itens.</p>
+ <div class="nfbox"><input id="nfloja" value="${esc(ult)}" placeholder="Nome do mercado" autocomplete="off" enterkeyhint="done">${L.length?`<div class="nfch">${L.map(l=>`<button class="tag" data-a="nflojap" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}</div>
+ <div class="acts"><button class="btn" data-a="nfsemloja">Pular</button><button class="btn pri" data-a="nfgo">Importar ${nU} ${nU===1?'produto':'produtos'}</button></div>`);
+ setTimeout(()=>{const i=$('#nfloja');if(i){i.focus();i.select()}},80)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='nfloja'){e.preventDefault();nfGo(e.target.value)}});
+function nfGo(loja){const p=NFPEND;NFPEND=null;if(!p)return;loja=String(loja||'').trim();if(loja)lsSet('nf_loja',loja);close();nfFazer(p.rows,p.orig,p.docT,loja)}
+function nfFazer(rows,orig,docT,loja){
  /* o mesmo produto em várias linhas da nota vira uma linha só (soma a quantidade) */
  {const M={};rows=rows.filter(r=>{const k=nfKey(r.d)+'|'+r.v;if(M[k]){M[k].q=Math.round((M[k].q+r.q)*1000)/1000;return false}M[k]=r;return true})}
- NFUNDO=JSON.stringify(S.compras.items);const hoje=iso(today());const up=[],nv=[];
- rows.forEach(r=>{const k=nfKey(r.d);let x=S.compras.items.find(i=>(i.nfKeys||[]).includes(k)||nfKey(i.nota)===k||nfKey(i.name)===k);
-  if(!x){/* item genérico da lista (ex.: "Detergente") com a nota começando pelo mesmo nome (ex.: "DETERGENTE YPE 500ML") */const c=S.compras.items.filter(i=>{const n=nfKey(i.name);return n.length>=3&&!up.includes(i)&&(k+' ').startsWith(n+' ')}).sort((a,b)=>nfKey(b.name).length-nfKey(a.name).length);x=c[0];
+ NFUNDO=JSON.stringify(S.compras.items);const hoje=iso(today());const up=[],nv=[],PRE=S.compras.items.slice();
+ rows.forEach(r=>{const k=nfKey(r.d),inf=nfInfo(r.d);let x=PRE.find(i=>(i.nfKeys||[]).includes(k)||nfKey(i.nota)===k||nfKey(i.name)===k||(!up.includes(i)&&nfKey(i.name)===nfKey(inf.nome)));
+  if(!x){/* item genérico da lista (ex.: "Detergente") com a nota começando pelo mesmo nome (ex.: "DETERGENTE YPE 500ML") */const c=PRE.filter(i=>{const n=nfKey(i.name);return n.length>=3&&!up.includes(i)&&(k+' ').startsWith(n+' ')}).sort((a,b)=>nfKey(b.name).length-nfKey(a.name).length);x=c[0];
    /* nome com 2+ palavras (ex.: "Pimenta do Reino") quando todas aparecem na nota ("PIMENTA REINO KITANO 15G") */
-   if(!x){const W=new Set(k.split(' ')),SW=['de','do','da','dos','das','e','com'];x=S.compras.items.filter(i=>{const w=nfKey(i.name).split(' ').filter(p=>p&&!SW.includes(p));return w.length>=2&&!up.includes(i)&&w.every(p=>W.has(p))}).sort((a,b)=>nfKey(b.name).length-nfKey(a.name).length)[0]}}
-  if(x){x.price=r.v;if(r.u)x.unit=r.u;x.qtd=r.q;x.lastBuy=hoje;if(!x.nota)x.nota=r.d;x.nfKeys=[...new Set([...(x.nfKeys||[]),k])];setSt(x,'ok');up.push(x)}
-  else{x={id:uid(),name:nfNome(r.d),nota:r.d,nfKeys:[k],unit:r.u||'un',price:r.v,qtd:r.q,lastBuy:hoje,cat:(typeof guessCat==='function'&&guessCat(r.d))||'Mercado',status:'ok',created:hoje};S.compras.items.push(x);nv.push(x)}});
+   if(!x){const W=new Set(k.split(' ')),SW=['de','do','da','dos','das','e','com'];x=PRE.filter(i=>{const w=nfKey(i.name).split(' ').filter(p=>p&&!SW.includes(p));return w.length>=2&&!up.includes(i)&&w.every(p=>W.has(p))}).sort((a,b)=>nfKey(b.name).length-nfKey(a.name).length)[0]}}
+  if(x){x.price=r.v;if(r.u)x.unit=r.u;x.qtd=r.q;if(loja)x.loja=loja;x.total=Math.round(r.q*r.v*100)/100;x.lastBuy=hoje;if(!x.nota)x.nota=r.d;if(!x.marca&&inf.marca)x.marca=inf.marca;if(!x.tam&&inf.tam)x.tam=inf.tam;if(!x.emb&&inf.emb)x.emb=inf.emb;x.nfKeys=[...new Set([...(x.nfKeys||[]),k])];setSt(x,'ok');up.push(x)}
+  else{x={id:uid(),loja:loja||'',name:inf.nome||nfNome(r.d),marca:inf.marca,tam:inf.tam,emb:inf.emb,nota:r.d,nfKeys:[k],unit:r.u||'un',price:r.v,qtd:r.q,total:Math.round(r.q*r.v*100)/100,lastBuy:hoje,cat:shopCat(inf.nome||r.d),catAuto:true,status:'ok',created:hoje};S.compras.items.push(x);nv.push(x)}});
  save('compras');render();
  const tot=rows.reduce((s,r)=>s+r.v*r.q,0);
- sheet(`<h2>Nota importada</h2><p class="lead">${rows.length} ${rows.length===1?'produto':'produtos'} · total R$ ${num(tot)}<br>${up.length} ${up.length===1?'atualizado':'atualizados'} · ${nv.length} ${nv.length===1?'novo':'novos'}. Todos ficaram como “tem bastante”.</p>
-  <div class="nfres">${[...up.map(x=>[x,'atualizado']),...nv.map(x=>[x,'novo'])].map(([x,t])=>`<div class="row" data-open="item:${x.id}"><div class="tx"><b>${esc(x.name)}</b><small>${num(x.qtd)} ${esc(x.unit)} × R$ ${num(x.price)} · ${t}${x.nota&&nfKey(x.nota)!==nfKey(x.name)?' · nota: '+esc(x.nota):''}</small></div></div>`).join('')}</div>
+ let ok=null;if(typeof docT==='number'&&docT>0)ok=Math.abs(docT-tot)<=Math.max(.1,docT*.01);
+ else if(typeof docT==='string'&&docT){const c=Math.round(tot*100)/100,f1=c.toFixed(2).replace('.',','),f2=c.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});const T=docT.replace(/\s+/g,' ');
+  if(T.includes(f1)||T.includes(f2))ok=true;else{const m=T.match(/(valor a pagar|valor total da nota|total a pagar)[^\d]{0,60}?(\d{1,3}(?:\.\d{3})*,\d{2})/i);if(m){docT=nfN(m[2]);ok=Math.abs(docT-tot)<=Math.max(.1,docT*.01)}}}
+ sheet(`<h2>Nota importada</h2><p class="lead">${loja?`Comprado em <b>${esc(loja)}</b> · `:''}${rows.length} ${rows.length===1?'produto':'produtos'} · total R$ ${tot.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}${ok===true?' · <span style="color:var(--ok)">confere com a nota ✓</span>':ok===false?`<br><b style="color:var(--warn)">A nota diz R$ ${docT.toLocaleString('pt-BR',{minimumFractionDigits:2})}: algum produto pode ter ficado de fora. Confira ou use o XML.</b>`:''}<br>${up.length} ${up.length===1?'atualizado':'atualizados'} · ${nv.length} ${nv.length===1?'novo':'novos'}. Todos ficaram como “tem bastante”.</p>
+  <div class="nfres">${[...up.map(x=>[x,'atualizado']),...nv.map(x=>[x,'novo'])].map(([x,t])=>`<div class="row" data-open="item:${x.id}"><div class="tx"><b>${esc(x.name)}</b>${x.marca||x.tam?`<small>${[x.marca,x.tam].filter(Boolean).map(esc).join(' · ')}</small>`:''}<small>${num(x.qtd)} ${esc(x.unit)} × R$ ${nfR(x.price)} = <strong>R$ ${nfR(x.total||x.qtd*x.price)}</strong> · ${t}</small><small class="nfn">nota: ${esc(x.nota||'')}</small></div></div>`).join('')}</div>
   <div class="acts"><button class="btn" data-a="nfundo">Desfazer</button><button class="btn pri" data-a="nfok">Pronto</button></div>
   <p class="lead" style="padding-top:0">Dica: abra um item para trocar o nome. O “nome na nota” fica guardado para a próxima importação achar o mesmo item.</p>`)}
-function nfFalhou(orig,msg){sheet(`<h2>Não achei produtos</h2><p class="lead">${msg?esc(msg)+'<br><br>':''}Não consegui ler os produtos ${orig==='link'?'pela página da nota':orig==='foto'?'nessa foto':'nesse arquivo'}. ${orig==='foto'?'Tente uma foto bem reta e com luz, ou ':''}Abra a página da nota (pelo QR Code), copie a lista de produtos e cole no campo de texto da importação.</p><div class="acts"><button class="btn pri" data-a="nfimp">Tentar de novo</button></div>`)}
+function nfFalhou(orig,msg){sheet(`<h2>Não achei produtos</h2><p class="lead">${msg?esc(msg)+'<br><br>':''}Não consegui ler os produtos ${orig==='link'?'pela página da nota':orig==='foto'?'nessa foto':'nesse arquivo'}. ${orig==='foto'?'Tente uma foto bem reta e com luz, ou ':''}Tente o PDF detalhado da nota (com a tabela de produtos) ou o XML. Se não der, me mande o arquivo para eu ajustar o leitor.</p><div class="acts"><button class="btn pri" data-a="nfimp">Tentar de novo</button></div>`)}
 
-function nfSheet(){const bd='BarcodeDetector' in window;
- sheet(`<h2>Importar nota fiscal</h2><p class="lead">Os produtos da nota entram no Mercado: o que já existe tem preço, unidade e quantidade atualizados e fica “tem bastante”; o que não existe vira item novo.</p>
- <div class="nfbox"><b>Link do QR Code</b><small>Aponte a câmera do celular para o QR Code do cupom, abra o link e copie o endereço da página.</small><div class="nfl"><input id="nfurl" inputmode="url" placeholder="https://… (link da nota)" autocomplete="off"><button class="btn pri" data-a="nflink">Ler</button></div>${bd?`<button class="btn wide" data-a="nfqr">${I('camera')} Ler QR Code com a câmera</button>`:''}</div>
- <div class="nfbox"><b>Arquivo</b><small>XML ou PDF da nota, ou foto do cupom (foto é menos precisa).</small><button class="btn wide" data-a="nffile">${I('file')} Escolher XML, PDF ou foto</button></div>
- <div class="nfbox"><b>Colar texto</b><small>Copie a lista de produtos da página da nota (ou uma tabela com descrição, quantidade, unidade e valor) e cole aqui.</small><textarea id="nftxt" rows="5" placeholder="Cole aqui"></textarea><button class="btn wide pri" data-a="nftxt">Importar texto</button></div>`)}
+function nfSheet(){
+ sheet(`<h2>Importar nota fiscal</h2><p class="lead">Use o PDF da nota (o detalhado, com a tabela de produtos) ou o XML. Os produtos entram no Mercado: o que já existe tem preço, unidade e quantidade atualizados e fica “tem bastante”; o que não existe vira item novo.</p>
+ <div class="nfbox"><b>Arquivo</b><small>PDF ou XML da nota, de qualquer mercado. Foto do cupom também serve, mas é menos precisa.</small><button class="btn wide" data-a="nffile">${I('file')} Escolher PDF, XML ou foto</button></div>
+ <div class="nfbox"><b>Colar texto</b><small>Ou copie a lista de produtos da nota (descrição, quantidade, unidade e valor) e cole aqui.</small><textarea id="nftxt" rows="5" placeholder="Cole aqui"></textarea><button class="btn wide pri" data-a="nftxt">Importar texto</button></div>`)}
 
 async function nfLink(u){u=String(u||'').trim();const m=u.match(/https?:\/\/\S+/);if(!m){toast('Cole o link da nota');return}u=m[0];
  toast('Lendo a nota…');let html='';
@@ -780,21 +877,29 @@ async function nfLink(u){u=String(u||'').trim();const m=u.match(/https?:\/\/\S+/
  nfAplicar(rows,'link')}
 function nfArquivo(){const inp=document.createElement('input');inp.type='file';inp.accept='.xml,.pdf,image/*,text/xml,application/pdf';
  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const n=f.name.toLowerCase();
-  if(/\.xml$/.test(n)||/xml/.test(f.type)){nfAplicar(nfXML(await f.text()),'arq');return}
-  if(/\.pdf$/.test(n)||/pdf/.test(f.type)){toast('Lendo o PDF…');nfAplicar(nfTexto(await nfPDF(f)),'arq');return}
-  if(/^image\//.test(f.type)){close();toast('Lendo a foto… pode levar até 1 minuto');nfAplicar(nfTexto(await nfFoto(f)),'foto');return}
+  if(/\.xml$/.test(n)||/xml/.test(f.type)){const t=await f.text(),v=(t.match(/<vNF>([\d.]+)<\/vNF>/)||[])[1];nfAplicar(nfXML(t),'arq',+v||0);return}
+  if(/\.pdf$/.test(n)||/pdf/.test(f.type)){toast('Lendo o PDF…');const t=await nfPDF(f);nfAplicar(nfTexto(t),'arq',nfTotal(t));return}
+  if(/^image\//.test(f.type)){close();toast('Lendo a foto… pode levar até 1 minuto');const t=await nfFoto(f);nfAplicar(nfTexto(t),'foto',nfTotal(t));return}
   const t=await f.text();nfAplicar(/<nfeProc|<NFe|<det /.test(t)?nfXML(t):nfTexto(t),'arq')}catch(e){toast('Não consegui ler: '+(e.message||e))}};inp.click()}
 function nfQR(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.capture='environment';
  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const b=await createImageBitmap(f);const c=await new BarcodeDetector({formats:['qr_code']}).detect(b);if(!c.length){toast('Não achei o QR Code na foto');return}nfLink(c[0].rawValue)}catch(e){toast('Não consegui ler o QR Code')}};inp.click()}
 
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.catb'))return;document.querySelectorAll('.catm').forEach(m=>{if(!m.hidden){m.hidden=true;const b=m.parentElement.querySelector('.catdd');if(b)b.setAttribute('aria-expanded','false')}})});
+document.addEventListener('change',e=>{if(!e.target.matches||!e.target.matches('[data-catsel]'))return;const x=pgItem();if(!x)return;let v=e.target.value;if(v==='__nova'){v=(prompt('Nome da nova categoria')||'').trim();if(!v){e.target.value=x.cat||shopCat(x.name);return}v=v[0].toUpperCase()+v.slice(1)}x.cat=v;x.catAuto=false;save('compras');const sc=document.querySelector('.pg'),st=sc.scrollTop;drawItem(sc,x);sc.scrollTop=st});
+document.addEventListener('click',e=>{const cs=e.target.closest&&e.target.closest('[data-catset]');if(cs){e.stopPropagation();const x=pgItem();if(!x)return;x.cat=cs.dataset.catset;x.catAuto=false;save('compras');const sc=document.querySelector('.pg');const st=sc.scrollTop;drawItem(sc,x);sc.scrollTop=st;return}},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='nfimp'){e.stopPropagation();nfSheet()}
- else if(a==='nflink'){e.stopPropagation();const v=($('#nfurl')||{}).value;close();nfLink(v)}
  else if(a==='nffile'){e.stopPropagation();nfArquivo()}
- else if(a==='nfqr'){e.stopPropagation();close();nfQR()}
- else if(a==='nftxt'){e.stopPropagation();const v=($('#nftxt')||{}).value||'';close();if(/^\s*\S*https?:\/\/\S+\s*$/.test(v)||(/https?:\/\/\S+\.gov\.br/i.test(v)&&!/C[óo]digo|Qtde|qCom/i.test(v))){nfLink(v);return}nfAplicar(/<det[\s>]|<nfeProc/.test(v)?nfXML(v):/<html|<table|class="txtTit/i.test(v)?nfHTML(v):nfTexto(v),'texto')}
- else if(a==='nfundo'){e.stopPropagation();if(NFUNDO){S.compras.items=JSON.parse(NFUNDO);NFUNDO=null;save('compras');render();toast('Importação desfeita')}close()}
- else if(a==='nfok'){e.stopPropagation();close()}},true);
+ else if(a==='nftxt'){e.stopPropagation();const v=($('#nftxt')||{}).value||'';close();nfAplicar(/<det[\s>]|<nfeProc/.test(v)?nfXML(v):/<html|<table|class="txtTit/i.test(v)?nfHTML(v):nfTexto(v),'texto',nfTotal(v))}
+ else if(a==='nfundo'){e.stopPropagation();if(NFUNDO){S.compras.items=JSON.parse(NFUNDO);NFUNDO=null;save('compras');render();toast('Desfeito')}close()}
+ else if(a==='nfok'){e.stopPropagation();close()}
+ else if(a==='bulkdel'){e.stopPropagation();bulkAsk()}
+ else if(a==='catdd'){e.stopPropagation();e.preventDefault();const m=b.parentElement.querySelector('.catm');const op=m.hidden;m.hidden=!op;b.setAttribute('aria-expanded',op);if(op){const r=b.getBoundingClientRect();m.classList.toggle('up',innerHeight-r.bottom<330);const on=m.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'})}}
+ else if(a==='catnew'){e.stopPropagation();const x=pgItem();if(!x)return;const n=(prompt('Nome da nova categoria')||'').trim();if(n){x.cat=n[0].toUpperCase()+n.slice(1);x.catAuto=false;save('compras');drawItem(document.querySelector('.pg'),x)}}
+ else if(a==='nflojap'){e.stopPropagation();const i=$('#nfloja');if(i)i.value=b.dataset.l}
+ else if(a==='nfgo'){e.stopPropagation();nfGo(($('#nfloja')||{}).value)}
+ else if(a==='nfsemloja'){e.stopPropagation();nfGo('')}
+ else if(a==='bulkgo'){e.stopPropagation();close();bulkGo()}},true);
 render();
 if(HZP)initServer();
 }
