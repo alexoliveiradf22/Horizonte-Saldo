@@ -333,7 +333,7 @@ const DIAS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const MEALS=[['cafe','Café'],['almoco','Almoço'],['jantar','Jantar']];
 const quando=n=>{if(n<0)return n===-1?'ontem':`há ${-n} dias`;if(n===0)return 'hoje';if(n===1)return 'amanhã';if(n<7)return `em ${n} dias`;if(n<60){const w=Math.round(n/7);return `em ${w} ${w===1?'semana':'semanas'}`}const m=Math.round(n/30);return `em ${m} ${m===1?'mês':'meses'}`};
 const vezes=dl=>{const d=parse(dl),t=today();if(!d||d<t)return 0;let n=(d.getFullYear()-t.getFullYear())*12+d.getMonth()-t.getMonth();if(d.getDate()>=t.getDate())n++;return Math.max(1,n)};
-const money=v=>{const t=String(v==null?'':v).trim();if(!t)return NaN;return +(/,/.test(t)?t.replace(/\./g,'').replace(',','.'):t)};
+const money=v=>{const t=String(v==null?'':v).replace(/[^\d,.-]/g,'').trim();if(!t)return NaN;return +(/,/.test(t)?t.replace(/\./g,'').replace(',','.'):t)};
 
 /* ---------- onde roda: dentro do Horizonte (servidor) ou sozinho (só no aparelho) ---------- */
 const HZP=(()=>{try{return window.parent!==window&&window.parent.HZ?window.parent.HZ:null}catch(e){return null}})();
@@ -530,7 +530,8 @@ const close=()=>document.querySelectorAll('.ov').forEach(o=>o.remove());
 let tt;const toast=m=>{document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(tt);tt=setTimeout(()=>t.remove(),2400)};
 const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
 const fld=(id,l,v='',t='text',x='')=>`<div class="f"><label for="${id}">${l}</label><input id="${id}" type="${t}" value="${esc(v)}" ${x}></div>`;
-const mfld=(id,l,v)=>fld(id,l,v||v===0?num(v):'','text','inputmode="decimal"');
+const brR=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const mfld=(id,l,v)=>fld(id,l,+v>0?brR(v):'','text','inputmode="numeric" class="mny" placeholder="R$ 0,00" autocomplete="off"');
 const sel=(id,l,opts,v)=>`<div class="f"><label for="${id}">${l}</label><select id="${id}">${opts.map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
 const nval=id=>money(val(id));
@@ -584,14 +585,22 @@ const FORMS={
  nota:{s:'notas',t:'Nota',f:x=>fld('a','Título',x.title)+`<div class="f"><label for="b">Texto</label><textarea id="b">${esc(x.body||'')}</textarea></div>`,v:x=>{x.title=val('a');x.body=document.getElementById('b').value;x.updated=new Date().toISOString();return x.title||x.body.trim()}},
  receita:{s:'cardapio',t:'Receita',f:x=>fld('a','Nome',x.name)+fld('y','Rende quantas porções',x.yield||4,'number')+`<div class="f"><label for="b">Ingredientes (um por linha, ex.: 500 g macarrão)</label><textarea id="b">${esc(ingTxt(x))}</textarea></div><div class="f"><label for="st">Modo de preparo</label><textarea id="st" style="height:150px" placeholder="1. Cozinhe o macarrão…">${esc(x.steps||'')}</textarea></div>`,v:x=>{x.name=val('a');x.yield=+val('y')||1;x.ing=ingParse(document.getElementById('b').value);x.steps=document.getElementById('st').value.trim();return x.name}}};
 let FX=null;
-function form(k,id){const x=id?find(k,id):{_new:1};FX={k,x};
- sheet(`<h2>${id?'Editar':'Novo'}: ${FORMS[k].t.toLowerCase()}</h2><div style="height:6px"></div>${FORMS[k].f(x)}<div class="acts"><button class="btn" data-a="x">Cancelar</button><button class="btn pri" style="flex:1" data-a="savef">Salvar</button>${id&&k==='habito'?`<button class="btn sm danger" data-a="del:${k}:${id}" aria-label="Apagar">${I('trash')}</button>`:''}</div>`)}
+const TRIO={meta:'Meta de compra (ainda vou comprar)',divida:'Dívida (comprei e estou pagando / devo)',ativo:'Bem (já é meu, está pago)'};
+function form(k,id,draft){const x=draft||(id?find(k,id):{_new:1});const k0=FX&&draft?FX.k0:k,id0=FX&&draft?FX.id0:id;FX={k,x,k0,id0};
+ const tri=k in TRIO,tt=tri?(id0?'Editar':'Novo'):`${id?'Editar':'Novo'}: ${FORMS[k].t.toLowerCase()}`;
+ sheet(`<h2>${tt}</h2><div style="height:6px"></div>${tri?sel('tp','O que é',Object.entries(TRIO),k):''}${FORMS[k].f(x)}<div class="acts"><button class="btn" data-a="x">Cancelar</button><button class="btn pri" style="flex:1" data-a="savef">Salvar</button>${id&&k==='habito'?`<button class="btn sm danger" data-a="del:${k}:${id}" aria-label="Apagar">${I('trash')}</button>`:''}</div>`)}
 /* categoria do bem acompanha o nome digitado, até você escolher outra */
 document.addEventListener('input',e=>{if(e.target.id!=='a')return;['dc','dc2'].forEach(i=>{const c=document.getElementById(i);if(c&&!c.dataset.mx){const g=guessCat(e.target.value);if([...c.options].some(o=>o.value===g))c.value=g}})});
 document.addEventListener('change',e=>{if(e.target.id==='dc'||e.target.id==='dc2')e.target.dataset.mx='1'});
+document.addEventListener('change',e=>{if(e.target.id!=='tp'||!FX)return;const nk=e.target.value,o=FX.x;
+ const nm=val('a'),vv=FX.k==='meta'?nval('b'):FX.k==='ativo'?nval('b'):(val('m')==='saldo'?nval('v'):(nval('en')||0)+(+val('b')||0)*(nval('d')||0));
+ const dr={_new:1,name:nm,cat:o.cat};if(vv>0){dr.target=vv;dr.value=vv}if(FX.k==='meta'&&nk==='divida'){dr.asset=val('du')!=='0';dr.assetCat=val('dc');dr.entrada=nval('c')||0}
+ if(FX.k==='divida'&&nk!=='divida'&&val('du2')==='1')dr.cat=val('dc2');if(nk==='divida'){dr.mode='parcelado';dr.cat='cartao'}if(nk==='ativo'&&!CATS_A[dr.cat])dr.cat=guessCat(nm);if(nk==='meta'){dr.cat=CATS_A[dr.cat]?dr.cat:guessCat(nm)}
+ if(FX.id0&&nk===FX.k0){form(nk,FX.id0);return}form(nk,null,dr)});
 document.addEventListener('change',e=>{const t=e.target.id;if(t==='pm'){const p=document.getElementById('pmp');if(p)p.hidden=e.target.value!=='parc'}if(t==='du2'){['duc2','duv2'].forEach(i=>{const c=document.getElementById(i);if(c)c.hidden=e.target.value!=='1'})}});
 document.addEventListener('change',e=>{if(e.target.id==='du'){const c=document.getElementById('duc');if(c)c.hidden=e.target.value==='0'}if(e.target.id==='m'&&document.getElementById('dp')){document.getElementById('dp').hidden=e.target.value!=='parcelado';document.getElementById('ds').hidden=e.target.value==='parcelado'}});
 function saveForm(){const {k,x}=FX,F=FORMS[k];if(!F.v(x)){toast('Preencha os campos');return}
+ if(FX.id0&&FX.k0!==k){const old=FX.id0;S[SEC[FX.k0]].items=S[SEC[FX.k0]].items.filter(i=>i.id!==old);S.patrimonio.items=S.patrimonio.items.filter(i=>i.fromGoal!==old&&i.fromDebt!==old);save(SEC[FX.k0]);save('patrimonio')}
  if(x._new){delete x._new;x.id=uid();x.created=iso(today());if(k==='receita')S.cardapio.recipes.push(x);else S[F.s].items.push(x)}if(k==='divida')debtAsset(x);if(k==='meta'&&x.bought){goalDebt(x);save('patrimonio')}save(F.s);close();FX=null;render();toast('Salvo')}
 function addMenu(){sheet(`<h2>Adicionar</h2><div class="grid">${[['tarefa','Tarefa','task'],['item','Compra','cart'],['meta','Meta','target'],['evento','Evento','cal'],['divida','Dívida','card'],['ativo','Bem','home'],['habito','Hábito','fire'],['nota','Nota','note'],['receita','Receita','book']].map(([k,t,i])=>`<button data-new="${k}">${I(i)}${t}</button>`).join('')}</div>`)}
 function pickMeal(key){const R=S.cardapio.recipes,[di,mk]=key.split('-');sheet(`<h2>${DIAS[+di]} · ${(MEALS.find(m=>m[0]===mk)||[,''])[1].toLowerCase()}</h2><div style="height:6px"></div>${R.map(r=>`<div class="row" data-pick="${key}:${r.id}"><div class="dot">${I('pot')}</div><div class="tx"><b>${esc(r.name)}</b></div></div>`).join('')||`<div class="empty">Nenhuma receita ainda.</div>`}<div class="row" data-new="receita"><div class="dot">${I('plus')}</div><div class="tx"><b>Nova receita</b></div></div>${S.cardapio.week[key]?`<div class="row" data-pick="${key}:"><div class="dot">${I('trash')}</div><div class="tx"><b>Deixar vazio</b></div></div>`:''}`)}
@@ -851,6 +860,9 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  const url='whatsapp://send?text='+encodeURIComponent(txt);let w=window;try{if(window.top&&window.top.location.href)w=window.top}catch(_){}
  try{w.location.href=url}catch(_){location.href=url}
  setTimeout(()=>{if(!document.hidden)toast('Se o WhatsApp não abriu, o texto já foi copiado: é só colar na conversa')},1800)},true);
+/* campos de dinheiro: mostram R$ e vírgula enquanto digita (os números entram pela direita, como no banco) */
+document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('mny'))return;const d=t.value.replace(/\D/g,'').replace(/^0+/,'');t.value=d?brR(+d/100):'';try{const n=t.value.length;t.setSelectionRange(n,n)}catch(_){}});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('mny'))setTimeout(()=>{try{t.select()}catch(_){}},0)}); /* ao tocar, o valor fica selecionado: digitar troca o valor inteiro */
 let NFUNDO=null;
 /* apagar de uma vez todos os itens do filtro escolhido (Acabou, Tem pouco ou Em casa) */
 const FLTN={acabou:'Acabou',pouco:'Tem pouco',ok:'Em casa'};
