@@ -200,6 +200,15 @@ input,select,textarea{font:inherit;font-size:16px;color:inherit}
  .cols{margin-top:6px}
 }
 </style>
+<style>
+/* tela em coluna: cabeçalho parado em cima, só a área de baixo tem barra de rolagem */
+html,body{height:100%;overflow:hidden}
+.app{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;padding-bottom:0}
+.stk{position:static;flex:none}
+.scr{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.colL{top:12px!important}
+@media (min-width:900px){.app{padding-bottom:0}.scr{padding-bottom:40px;margin:0 -36px;padding-left:36px;padding-right:36px}}
+</style>
 <script>
 {
 /* =====================================================================
@@ -321,7 +330,7 @@ let flt=null;
 /* ---------- telas ---------- */
 let V=(location.hash||'#hoje').slice(1);const VS=['hoje','dinheiro','casa','agenda'];if(!VS.includes(V))V='hoje';
 const tab={dinheiro:'metas',casa:'lista',agenda:'tarefas'};
-const go=v=>{V=v;try{history.replaceState(null,'','#'+v)}catch(e){}render();scrollTo(0,0)};
+const go=v=>{V=v;try{history.replaceState(null,'','#'+v)}catch(e){}lastKey='';render()};
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VS.includes(v)&&v!==V){V=v;render()}});
 const hzBtn=()=>HZP?`<button class="ib hz" data-a="hz" aria-label="Voltar ao Horizonte de saldos">${(HZP.icon&&HZP.icon())||I('back')}</button>`:'';
 const topBar=(t,sub)=>`<div class="top">${hzBtn()}<h1>${t}${sub?`<span class="sub">${sub}</span>`:''}</h1><i id="sync" class="sy ${syncSt}" title="sincronização"></i></div>`;
@@ -388,7 +397,11 @@ V_.agenda=()=>{const T=tab.agenda;let body='';
 
 const stkH=()=>{const k=document.querySelector('.stk');document.documentElement.style.setProperty('--stkh',(k?k.offsetHeight:0)+'px')};
 window.addEventListener('resize',stkH);
-function render(){$('#app').innerHTML=V_[V]();requestAnimationFrame(stkH);
+/* só a parte de baixo rola: o cabeçalho fixo fica fora da área de rolagem */
+const scr=()=>document.querySelector('#app .scr');let lastKey='';
+function render(){const key=V+':'+(tab[V]||''),old=scr(),keep=old&&key===lastKey?old.scrollTop:0;lastKey=key;
+ const app=$('#app');app.innerHTML=V_[V]();const k=app.querySelector('.stk'),sc=document.createElement('div');sc.className='scr';
+ if(k){while(k.nextSibling)sc.appendChild(k.nextSibling)}else{while(app.firstChild)sc.appendChild(app.firstChild)}app.appendChild(sc);sc.scrollTop=keep;requestAnimationFrame(stkH);
  $('#nav').innerHTML=[['hoje','Hoje','hoje'],['dinheiro','Dinheiro','din']].map(([k,t,i])=>`<button class="${V===k?'on':''}" data-go="${k}">${I(i)}${t}</button>`).join('')+`<button class="plus" data-a="add" aria-label="Adicionar">${I('plus')}<span class="pl">Adicionar</span></button>`+[['casa','Casa','casa'],['agenda','Agenda','agenda']].map(([k,t,i])=>`<button class="${V===k?'on':''}" data-go="${k}">${I(i)}${t}</button>`).join('')}
 
 /* ---------- folhas ---------- */
@@ -535,11 +548,11 @@ async function shareLink(){const ac=$('.lk');if(ac)ac.style.opacity=.5;const r=a
 /* ---------- ações ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-pst],[data-flt],[data-st2],[data-anxadd],[data-anxdel],[data-anx],[data-a],[data-go],[data-tab],[data-open],[data-new],[data-hab],[data-done],[data-undo],[data-meal],[data-pick]');if(!t)return;const d=t.dataset;
  if(d.go){close();go(d.go);return}
- if(d.tab){const [v,k]=d.tab.split(':');tab[v]=k;render();return}
+ if(d.tab){const [v,k]=d.tab.split(':');tab[v]=k;lastKey='';render();return}
  if(d.new){if(d.new==='item'){close();tab.casa='lista';flt=null;go('casa');setTimeout(()=>{const q=$('#qa');if(q){q.scrollIntoView({block:'center'});q.focus()}},60);return}form(d.new);return}
  if(d.hab){const h=find('habito',d.hab),k=iso(today());h.log=h.log||{};if(h.log[k])delete h.log[k];else h.log[k]=1;save('habitos');render();return}
  if(d.pst){const x=pgItem();setSt(x,d.pst);save('compras');drawItem(document.querySelector('.pg'),x);return}
- if(d.flt){flt=flt===d.flt?null:d.flt;render();return}
+ if(d.flt){flt=flt===d.flt?null:d.flt;render();const sc=scr(),h=document.querySelector('.colR .sec,.sq');if(sc&&h&&innerWidth<900)sc.scrollTop=Math.max(0,h.offsetTop-sc.offsetTop-8);return}
  if(d.st2){e.stopPropagation();const [id,st]=d.st2.split(':'),i=find('item',id);setSt(i,st);save('compras');close();render();toast(st==='ok'?`${i.name}: em casa`:`${i.name}: ${ST[st].t}`);return}
  if(d.anxadd){const [k,id]=d.anxadd.split(':');anxPick(k,id);return}
  if(d.anxdel){e.stopPropagation();const [k,id,a]=d.anxdel.split(':');anxDel(k,id,a);return}
@@ -569,7 +582,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pst],[data
  if(c==='foto'){pickFoto();return}
  if(c==='needs'){let n=0;const W=S.cardapio.week;Object.keys(W).forEach(k=>{const r=S.cardapio.recipes.find(x=>x.id===W[k]);(r&&r.ing||[]).forEach(g=>{const nm=String(g.name||'').trim();if(!nm)return;const key=nm.toLowerCase().replace(/s$/,'');
   let i=S.compras.items.find(x=>String(x.name).toLowerCase().replace(/s$/,'')===key);if(!i){i={id:uid(),name:nm[0].toUpperCase()+nm.slice(1),unit:UNITS.includes(g.unit)?g.unit:'un',price:0,cat:'Mercado',status:'ok'};S.compras.items.push(i)}
-  if(stOf(i)==='ok'){setSt(i,'pouco');n++}})});save('compras');tab.casa='lista';flt=null;render();scrollTo(0,0);toast(n?`${n} ${n===1?'item foi':'itens foram'} para a próxima compra`:'Tudo já estava na lista');return}
+  if(stOf(i)==='ok'){setSt(i,'pouco');n++}})});save('compras');tab.casa='lista';flt=null;lastKey='';render();toast(n?`${n} ${n===1?'item foi':'itens foram'} para a próxima compra`:'Tudo já estava na lista');return}
  if(c==='cardshare'){window.open('https://wa.me/?text='+encodeURIComponent(cardText()),'_blank');return}
  if(c==='sharelink'){shareLink();return}
  if(c==='copylk'){const i=$('#lk');(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>toast('Link copiado'),()=>{i.select();toast('Selecionado: copie com o dedo')});return}
