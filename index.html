@@ -1937,7 +1937,7 @@ Object.assign(MACT,{
 
 /* a mesma janela "adicionar" (com o ?) em todo lugar: botão + da barra de baixo no celular; no computador o ? entra no menu */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="addmenu"]');if(!b||!MOB)return;e.preventDefault();e.stopImmediatePropagation();addSheet()},true);
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="addmenu"]');if(!b||MOB)return;const h=document.querySelector('#addmenu .am-h');if(h&&!h.querySelector('.am-q')){h.insertAdjacentHTML('beforeend','<button class="am-q" data-a="addhelp" aria-label="qual movimentação usar?">?</button>')}});
+
 document.addEventListener('click',e=>{if(e.target.classList&&e.target.classList.contains('ahpg'))document.querySelectorAll('.ahpg').forEach(p=>p.remove())});
 
 /* ---------- celular › configurações: lista → aparência / meus dados ---------- */
@@ -1961,17 +1961,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* computador: ícones novos, ajuda no menu e edição de tags */
 (function(){const t=document.querySelector('#side [data-v="tags"] b'),m=document.querySelector('#side [data-v="menu"] b');if(t)t.innerHTML=TAGSNAV;if(m)m.innerHTML=MENUNAV;
  const cf=document.querySelector('#v-menu .ml [data-v="config"]');if(cf&&!document.querySelector('#v-menu .ml [data-a="helplist"]'))cf.insertAdjacentHTML('afterend','<button data-a="helplist"><b class="dhq">?</b>ajuda<em>›</em></button>');
- const base=window.renderTags;window.renderTags=renderTags=function(){base.apply(this,arguments);if(MOB)return;
-  const bar=document.querySelector('#v-tags .ttb');if(!bar)return;let eb=bar.querySelector('[data-a="dtedit"]');
-  if(!eb){const nt=bar.querySelector('[data-a="newtagscr"]');nt.insertAdjacentHTML('beforebegin',`<button data-a="dtedit" class="dte" aria-label="editar tags">${IC.pencil}</button>`);eb=bar.querySelector('[data-a="dtedit"]')}
-  eb.classList.toggle('on',MTE);let h=$('#dted');
-  if(MTE&&!h){$('#taglist').insertAdjacentHTML('beforebegin','<div id="dted" class="dted"><span>editar tags</span><button data-a="dtedit" aria-label="sair da edição">✕</button></div>')}else if(!MTE&&h)h.remove();
-  document.querySelectorAll('#taglist .tr2').forEach(r=>{const kb=r.querySelector('[data-a="tkb"]');if(kb)kb.remove();if(MTE){const v=r.querySelector('.v');if(v)v.remove();const n=esc(r.dataset.n);r.insertAdjacentHTML('beforeend',`<button class="dte dr" data-a="tdel" data-n="${n}" aria-label="apagar tag">${SV.trash}</button><button class="dte" data-a="tedit" data-n="${n}" aria-label="editar tag">${IC.pencil}</button>`)}})};
- MACT.dtedit=()=>{MTE=!MTE;renderTags()};
+
 })();
 
 /* computador: ? sempre no "adicionar" e + da tela da tag abre o mesmo menu */
-(function(){const am=$('#addmenu');if(!am)return;const put=()=>{const h=am.querySelector('.am-h');if(h&&!h.querySelector('.am-q'))h.insertAdjacentHTML('beforeend','<button class="am-q" data-a="addhelp" aria-label="qual movimentação usar?">?</button>')};new MutationObserver(put).observe(am,{childList:true})})();
+
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#panel [data-a="add"]');if(!b||MOB||!(typeof sel!=='undefined'&&sel&&sel.mode==='tag'))return;e.preventDefault();e.stopImmediatePropagation();
  const m=$('#addmenu');if(m.style.display==='block'&&m.dataset.src==='tag'){m.style.display='none';return}
  const DS=['salário, comissão, vales','gastos fixos, boletos, aluguel','gastos variáveis, compras','reserva, investimento','gastos ou total da fatura'];
