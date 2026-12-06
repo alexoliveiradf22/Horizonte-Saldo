@@ -179,7 +179,8 @@ input,select,textarea{font:inherit;font-size:16px;color:inherit}
  .seg{max-width:560px}.app>.seg{margin-left:0}
  .app>.row,.app>.sec,.app>.day,.app>.acts{max-width:760px}.app>.row{padding-left:10px;border-radius:12px}.app>.sec{padding-left:10px}.app>.day>b{padding-left:10px}
  .ov{align-items:center}.sh{max-width:520px;border-radius:20px;max-height:86vh;padding-bottom:18px}.sh .grab{display:none}
- .pg{background:color-mix(in srgb,#000 35%,transparent);display:flex;justify-content:center}.pg-in{background:var(--bg);max-width:680px;width:100%;min-height:100%;padding:24px 28px 120px}
+ .pg{background:color-mix(in srgb,#000 35%,transparent);display:block}.pg-in{background:var(--bg);max-width:680px;width:100%;min-height:100%;margin:0 auto;padding:24px 28px 120px}
+ .pg-bot{background:var(--bg)!important;border-top:1px solid var(--line)!important;padding-top:12px}
  .pg-bot{left:50%;right:auto;transform:translateX(-50%);width:680px;max-width:100%;border-top:0;background:transparent;padding-bottom:18px}
  .toast{bottom:28px;left:calc(50% + 116px)}
  .row,.it2,.btn,.tag,.sq button,.nav button{transition:background .12s}
@@ -206,7 +207,7 @@ html,body{height:100%;overflow:hidden}
 .app{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;padding-bottom:0}
 .stk{position:static;flex:none}
 .scr{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-.colL{top:12px!important}
+.colL{position:static!important;top:auto!important} /* as duas colunas rolam juntas */
 @media (min-width:900px){.app{padding-bottom:0}.scr{padding-bottom:40px;margin:0 -36px;padding-left:36px;padding-right:36px}}
 </style>
 <style>
@@ -567,7 +568,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pst],[data
  if(d.new){if(d.new==='item'){close();tab.casa='lista';flt=null;go('casa');setTimeout(()=>{const q=$('#qa');if(q){q.scrollIntoView({block:'center'});q.focus()}},60);return}form(d.new);return}
  if(d.hab){const h=find('habito',d.hab),k=iso(today());h.log=h.log||{};if(h.log[k])delete h.log[k];else h.log[k]=1;save('habitos');render();return}
  if(d.pst){const x=pgItem();setSt(x,d.pst);save('compras');drawItem(document.querySelector('.pg'),x);return}
- if(d.flt){flt=flt===d.flt?null:d.flt;render();const sc=scr(),h=document.querySelector('.colR .sec,.sq');if(sc&&h&&innerWidth<900)sc.scrollTop=Math.max(0,h.offsetTop-sc.offsetTop-8);return}
+ if(d.flt){flt=flt===d.flt?null:d.flt;render();const sc=scr();if(sc)sc.scrollTop=0;return}
  if(d.st2){e.stopPropagation();const [id,st]=d.st2.split(':'),i=find('item',id);setSt(i,st);save('compras');close();render();toast(st==='ok'?`${i.name}: em casa`:`${i.name}: ${ST[st].t}`);return}
  if(d.anxadd){const [k,id]=d.anxadd.split(':');anxPick(k,id);return}
  if(d.anxdel){e.stopPropagation();const [k,id,a]=d.anxdel.split(':');anxDel(k,id,a);return}
