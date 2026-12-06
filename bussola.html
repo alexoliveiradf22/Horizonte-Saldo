@@ -409,7 +409,7 @@ function guessCat(n){n=String(n||'').toLowerCase().normalize('NFD').replace(/[\u
 /* meta de bem durável comprada vira um bem no patrimônio */
 const BENS_OPT=()=>Object.entries(CATS_A).filter(([k])=>!['conta','invest','receber'].includes(k));
 /* como vai pagar a meta (à vista ou parcelado) — usado no formulário da meta e no "Comprei" */
-const payBox=g=>`${sel('pm','Como vai pagar',[['vista','À vista'],['parc','Parcelado']],g.pay||'vista')}<div id="pmp" ${g.pay==='parc'?'':'hidden'}>${mfld('pe','Entrada (opcional)',g.pe!=null?g.pe:(+g.saved||''))}<div class="two">${fld('pn','Nº de parcelas',g.pn||'','number')}${mfld('pv','Valor da parcela',g.pv)}</div><div class="two">${fld('pf','1ª parcela',g.pf||iso(addM(today(),1)),'date')}${sel('pk','Onde parcelou',Object.entries(CATS_D),g.pk||'cartao')}</div><p class="pmh">Ao marcar “Comprei”, vira uma dívida parcelada em Dinheiro.</p></div>`;
+const payBox=g=>`${sel('pm','Como vai pagar',[['vista','À vista'],['parc','Parcelado']],g.pay||'vista')}<div id="pmp" data-total="${+g.target||0}" ${g.pay==='parc'?'':'hidden'}>${mfld('pe','Entrada (opcional)',g.pe!=null?g.pe:(+g.saved||''))}<div class="two">${fld('pn','Nº de parcelas',g.pn||'','number')}${mfld('pv','Valor da parcela',g.pv)}</div><p class="pmh" id="pvh"></p><div class="two">${fld('pf','1ª parcela',g.pf||iso(addM(today(),1)),'date')}${sel('pk','Onde parcelou',Object.entries(CATS_D),g.pk||'cartao')}</div><p class="pmh">Ao marcar “Comprei”, vira uma dívida parcelada em Dinheiro.</p></div>`;
 const payRead=g=>{g.pay=val('pm')==='parc'?'parc':'vista';if(g.pay==='parc'){g.pe=val('pe')?(nval('pe')||0):null;g.pn=+val('pn')||0;g.pv=nval('pv')||0;g.pf=val('pf');g.pk=val('pk')}return g.pay!=='parc'||(g.pn>0&&g.pv>0&&g.pf)};
 function goalDebt(g){if(g.pay!=='parc'||S.patrimonio.items.some(i=>i.kind==='divida'&&i.fromGoal===g.id))return;S.patrimonio.items.push({id:uid(),kind:'divida',name:g.name,mode:'parcelado',cat:g.pk||'cartao',entrada:+g.pe||0,n:g.pn,paid:0,inst:g.pv,first:g.pf,status:'ativa',payments:[],fromGoal:g.id,created:iso(today())})}
 /* dívida que é a compra de um bem: o bem fica em Bens (e sai junto se a dívida for apagada) */
@@ -863,6 +863,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 /* campos de dinheiro: mostram R$ e vírgula enquanto digita (os números entram pela direita, como no banco) */
 document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('mny'))return;const d=t.value.replace(/\D/g,'').replace(/^0+/,'');t.value=d?brR(+d/100):'';try{const n=t.value.length;t.setSelectionRange(n,n)}catch(_){}});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('mny'))setTimeout(()=>{try{t.select()}catch(_){}},0)}); /* ao tocar, o valor fica selecionado: digitar troca o valor inteiro */
+/* parcela automática: (valor total − entrada) ÷ nº de parcelas, até você digitar outro valor na parcela */
+function pvAuto(){const p=document.getElementById('pmp'),pv=document.getElementById('pv');if(!p||!pv||pv.dataset.mx)return;
+ const b=document.getElementById('b'),tot=b&&document.getElementById('tp')&&document.getElementById('tp').value==='meta'?(nval('b')||0):(+p.dataset.total||0);
+ const n=+val('pn')||0,en=nval('pe')||0,r=tot-en;pv.value=n>0&&r>0?brR(Math.round(r/n*100)/100):'';const h=document.getElementById('pvh');if(h)h.textContent=n>0&&r>0?`${brR(r)} ÷ ${n} parcelas`:''}
+document.addEventListener('input',e=>{const t=e.target.id;if(t==='pv'){e.target.dataset.mx=e.target.value?'1':'';if(!e.target.value)pvAuto();return}if(['pn','pe','b'].includes(t))pvAuto()});
+document.addEventListener('change',e=>{if(e.target.id==='pm'&&e.target.value==='parc')setTimeout(pvAuto,0)});
 let NFUNDO=null;
 /* apagar de uma vez todos os itens do filtro escolhido (Acabou, Tem pouco ou Em casa) */
 const FLTN={acabou:'Acabou',pouco:'Tem pouco',ok:'Em casa'};
