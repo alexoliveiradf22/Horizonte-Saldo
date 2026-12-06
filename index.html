@@ -1377,6 +1377,7 @@ var MENUNAV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 /* ícone da aba tags: duas etiquetas, uma atrás da outra */
 var SALNAV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt"><path d="M3 6h18M3 10h18M3 14h18M3 18h18M7.5 6v12M14.5 6v12"/></svg>';
 function CALIC(d){return '<svg viewBox="0 0 34 34" aria-hidden="true"><rect y="3" width="34" height="31" rx="5" fill="#e3e5ea"/><path d="M0 8a5 5 0 0 1 5-5h24a5 5 0 0 1 5 5v3H0z" fill="#ee6a35"/><rect x="8" y="0" width="4" height="7" rx="1.6" fill="#222"/><rect x="22" y="0" width="4" height="7" rx="1.6" fill="#222"/><text x="17" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#222">'+d+'</text></svg>'}
+var BUSIC='<svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>';
 var TAGSNAV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" stroke-linecap="butt"><path d="M9 4.5h8l3.2 4.75L17 14H9z"/><path d="M5 8.5v11h11"/></svg>';
 function mnavSync(){
   const n=$('#mnav');if(!n)return;
@@ -1541,7 +1542,7 @@ function renderMenuM(){
   const it=(v,ic,t)=>`<button class="mme" data-a="v" data-v="${v}">${ic}<span>${t}</span><em>›</em></button>`;
   $('#mmenu').innerHTML=`<div class="mmh"><h2></h2><div></div><span class="mbadge">${SV.ok}assinatura ativa</span></div>`+
     it('perfil',SV.user,'editar perfil')+it('prev',P,'previsão de diário')+it('cartoes',SV.card,'cartões de crédito')+it('config',SV.gear,'configurações')+`<button class="mme" data-a="helplist">${HELPIC}<span>ajuda</span><em>›</em></button>`+
-    `<a class="mme bus-link" href="${esc(busUrl())}" target="_blank" rel="noopener"><i class="dpv" style="--c:var(--fg);border:0;font-size:22px">🧭</i><span>${REMOTE?'bússola':'abrir bússola'}</span><em>${REMOTE?'›':'↗'}</em></a>`+
+    `<a class="mme bus-link" href="${esc(busUrl())}" target="_blank" rel="noopener">${BUSIC}<span>${REMOTE?'bússola':'abrir bússola'}</span><em>${REMOTE?'›':'↗'}</em></a>`+
     `<button class="mme last" data-a="logout">${SV.out}<span>sair</span></button>`;
   $('#mmenu h2').textContent=fullName();$('#mmenu .mmh div').textContent=a&&a.email?a.email:''}
 /* ícone do horizonte no computador: cada tracinho é um dia (hoje, amanhã e depois) com a cor do saldo */
@@ -1997,7 +1998,14 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* computador: ícones de traço no menu */
 (function(){const OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>';
  const M={perfil:SV.user,prev:PREVIC,cartoes:SV.card,config:SV.gear};document.querySelectorAll('#v-menu .ml [data-v]').forEach(b=>{const i=b.querySelector('b');if(i&&M[b.dataset.v])i.innerHTML=M[b.dataset.v]});
- const h=document.querySelector('#v-menu .ml [data-a="helplist"] b');if(h)h.innerHTML=HELPIC;const o=document.querySelector('#v-menu .ml [data-a="logout"] b');if(o)o.innerHTML=OUT})();
+ const bz=document.querySelector('#v-menu .ml .bus-link b');if(bz)bz.innerHTML=BUSIC;const h=document.querySelector('#v-menu .ml [data-a="helplist"] b');if(h)h.innerHTML=HELPIC;const o=document.querySelector('#v-menu .ml [data-a="logout"] b');if(o)o.innerHTML=OUT})();
+/* campos de valor: o cursor fica sempre no final */
+(function(){const isM=t=>t&&t.tagName==='INPUT'&&(t.id==='fv'||t.id==='gv'||t.getAttribute('inputmode')==='decimal');
+ const end=t=>{try{const n=t.value.length;if(t.selectionStart!==n||t.selectionEnd!==n)t.setSelectionRange(n,n)}catch(e){}};
+ ['focus','click','mouseup','touchend','keyup','select'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(isM(t))setTimeout(()=>end(t),0)},true));
+ document.addEventListener('keydown',e=>{const t=e.target;if(isM(t)&&['ArrowLeft','ArrowRight','Home','End','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault()},true);
+ document.addEventListener('selectionchange',()=>{const t=document.activeElement;if(isM(t))end(t)});
+ document.addEventListener('beforeinput',e=>{const t=e.target;if(isM(t))end(t)},true);})();
 
 startFor();grid();
 scrollHoje();
