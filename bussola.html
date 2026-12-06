@@ -720,7 +720,7 @@ function nfTexto(t){t=String(t||'').replace(/\r/g,'');const L=t.split('\n').map(
  /* 2) formato do portal da Sefaz: "DESCRIÇÃO (Código: 123) Qtde.: 2 UN: KG Vl. Unit.: 3,49 Vl. Total 6,98" */
  const J=L.join('\n');const rx=/([^\n]*?)\s*\(\s*C[óo]d(?:igo)?\.?\s*:?\s*[\w.-]*\s*\)([\s\S]*?)(?=\(\s*C[óo]d(?:igo)?\.?\s*:|$)/gi;let m;
  while((m=rx.exec(J))){let d=m[1].trim();if(!d){const pre=J.slice(0,m.index).trim().split('\n');d=pre[pre.length-1]||''}const b=m[2].replace(/\n/g,' ');
-  const g=r=>{const k=b.match(r);return k?k[1]:''};const r=nfRow(d.replace(/vl\.?\s*total\s*[\d.,]+\s*$/i,''),g(/Qtde?\.?\s*:?\s*([\d.,]+)/i),g(/UN\s*:\s*([A-Za-zÇç]+)/),g(/Unit\.?\s*:?\s*([\d.,]+)/i),g(/Total\s*:?\s*R?\$?\s*([\d.,]+)/i));if(r)out.push(r)}
+  const g=r=>{const k=b.match(r);return k?k[1]:''};const r=nfRow(d.replace(/vl\.?\s*total\s*[\d.,]+\s*$/i,''),g(/Qtde?\.?\s*:?\s*([\d.,]+)/i),g(/UN\s*:\s*([A-Za-zÇç]+?)(?=Vl\b|Vl\.|[^A-Za-zÇç]|$)/),g(/Unit\.?\s*:?\s*([\d.,]+)/i),g(/Total\s*:?\s*R?\$?\s*([\d.,]+)/i));if(r)out.push(r)}
  if(out.length)return out;
  /* 3) cupom impresso / foto: "001 789123 ARROZ 5KG 1 UN X 25,90 25,90" (numa linha ou com a descrição na linha de cima) */
  const one=new RegExp('^(.+?)\\s+'+NUM+'\\s*'+UNRX+'\\.?\\s*[xX*]\\s*'+NUM+'(?:\\s+'+NUM+')?\\s*\\S?$','i'),two=new RegExp('^'+NUM+'\\s*'+UNRX+'\\.?\\s*[xX*]\\s*'+NUM+'(?:\\s+'+NUM+')?','i');
@@ -737,9 +737,13 @@ async function nfFoto(file){await nfLoad('https://cdn.jsdelivr.net/npm/tesseract
 
 let NFUNDO=null;window.__bus={S:()=>S};
 function nfAplicar(rows,orig){if(!rows.length){nfFalhou(orig);return}
+ /* o mesmo produto em várias linhas da nota vira uma linha só (soma a quantidade) */
+ {const M={};rows=rows.filter(r=>{const k=nfKey(r.d)+'|'+r.v;if(M[k]){M[k].q=Math.round((M[k].q+r.q)*1000)/1000;return false}M[k]=r;return true})}
  NFUNDO=JSON.stringify(S.compras.items);const hoje=iso(today());const up=[],nv=[];
  rows.forEach(r=>{const k=nfKey(r.d);let x=S.compras.items.find(i=>(i.nfKeys||[]).includes(k)||nfKey(i.nota)===k||nfKey(i.name)===k);
-  if(!x){/* item genérico da lista (ex.: "Detergente") com a nota começando pelo mesmo nome (ex.: "DETERGENTE YPE 500ML") */const c=S.compras.items.filter(i=>{const n=nfKey(i.name);return n.length>=4&&!up.includes(i)&&(k+' ').startsWith(n+' ')}).sort((a,b)=>nfKey(b.name).length-nfKey(a.name).length);x=c[0]}
+  if(!x){/* item genérico da lista (ex.: "Detergente") com a nota começando pelo mesmo nome (ex.: "DETERGENTE YPE 500ML") */const c=S.compras.items.filter(i=>{const n=nfKey(i.name);return n.length>=3&&!up.includes(i)&&(k+' ').startsWith(n+' ')}).sort((a,b)=>nfKey(b.name).length-nfKey(a.name).length);x=c[0];
+   /* nome com 2+ palavras (ex.: "Pimenta do Reino") quando todas aparecem na nota ("PIMENTA REINO KITANO 15G") */
+   if(!x){const W=new Set(k.split(' ')),SW=['de','do','da','dos','das','e','com'];x=S.compras.items.filter(i=>{const w=nfKey(i.name).split(' ').filter(p=>p&&!SW.includes(p));return w.length>=2&&!up.includes(i)&&w.every(p=>W.has(p))}).sort((a,b)=>nfKey(b.name).length-nfKey(a.name).length)[0]}}
   if(x){x.price=r.v;if(r.u)x.unit=r.u;x.qtd=r.q;x.lastBuy=hoje;if(!x.nota)x.nota=r.d;x.nfKeys=[...new Set([...(x.nfKeys||[]),k])];setSt(x,'ok');up.push(x)}
   else{x={id:uid(),name:nfNome(r.d),nota:r.d,nfKeys:[k],unit:r.u||'un',price:r.v,qtd:r.q,lastBuy:hoje,cat:(typeof guessCat==='function'&&guessCat(r.d))||'Mercado',status:'ok',created:hoje};S.compras.items.push(x);nv.push(x)}});
  save('compras');render();
@@ -748,7 +752,7 @@ function nfAplicar(rows,orig){if(!rows.length){nfFalhou(orig);return}
   <div class="nfres">${[...up.map(x=>[x,'atualizado']),...nv.map(x=>[x,'novo'])].map(([x,t])=>`<div class="row" data-open="item:${x.id}"><div class="tx"><b>${esc(x.name)}</b><small>${num(x.qtd)} ${esc(x.unit)} × R$ ${num(x.price)} · ${t}${x.nota&&nfKey(x.nota)!==nfKey(x.name)?' · nota: '+esc(x.nota):''}</small></div></div>`).join('')}</div>
   <div class="acts"><button class="btn" data-a="nfundo">Desfazer</button><button class="btn pri" data-a="nfok">Pronto</button></div>
   <p class="lead" style="padding-top:0">Dica: abra um item para trocar o nome. O “nome na nota” fica guardado para a próxima importação achar o mesmo item.</p>`)}
-function nfFalhou(orig){sheet(`<h2>Não achei produtos</h2><p class="lead">Não consegui ler os produtos ${orig==='link'?'pela página da nota':orig==='foto'?'nessa foto':'nesse arquivo'}. ${orig==='foto'?'Tente uma foto bem reta e com luz, ou ':''}Abra a página da nota (pelo QR Code), copie a lista de produtos e cole no campo de texto da importação.</p><div class="acts"><button class="btn pri" data-a="nfimp">Tentar de novo</button></div>`)}
+function nfFalhou(orig,msg){sheet(`<h2>Não achei produtos</h2><p class="lead">${msg?esc(msg)+'<br><br>':''}Não consegui ler os produtos ${orig==='link'?'pela página da nota':orig==='foto'?'nessa foto':'nesse arquivo'}. ${orig==='foto'?'Tente uma foto bem reta e com luz, ou ':''}Abra a página da nota (pelo QR Code), copie a lista de produtos e cole no campo de texto da importação.</p><div class="acts"><button class="btn pri" data-a="nfimp">Tentar de novo</button></div>`)}
 
 function nfSheet(){const bd='BarcodeDetector' in window;
  sheet(`<h2>Importar nota fiscal</h2><p class="lead">Os produtos da nota entram no Mercado: o que já existe tem preço, unidade e quantidade atualizados e fica “tem bastante”; o que não existe vira item novo.</p>
@@ -758,10 +762,13 @@ function nfSheet(){const bd='BarcodeDetector' in window;
 
 async function nfLink(u){u=String(u||'').trim();const m=u.match(/https?:\/\/\S+/);if(!m){toast('Cole o link da nota');return}u=m[0];
  toast('Lendo a nota…');let html='';
- if(hasSrv()){const r=await HZP.api('notaLer',{token:HZP.token(),url:u});if(r&&r.ok)html=r.html||'';else if(r&&r.erro&&!/inválida/.test(r.erro)){toast(r.erro)}else if(r&&/inválida/.test(r.erro||''))toast('Atualize o Codigo.gs no Apps Script para ler links')}
- if(!html){try{const r=await fetch(u);html=await r.text()}catch(e){}}
- if(!html){nfFalhou('link');return}
- nfAplicar(nfHTML(html),'link')}
+ let msg='';
+ if(hasSrv()){const r=await HZP.api('notaLer',{token:HZP.token(),url:u});if(r&&r.ok)html=r.html||'';else if(r&&/inválida/.test(r.erro||''))msg='O servidor ainda não sabe ler links: cole o Codigo.gs novo no Apps Script e implante como Nova versão.';else if(r&&r.erro)msg='Servidor: '+r.erro+'.'}
+ else msg='Ler pelo link só funciona dentro do Horizonte (com o servidor).';
+ if(!html&&!msg){try{const r=await fetch(u);html=await r.text()}catch(e){}}
+ const rows=html?nfHTML(html):[];
+ if(!rows.length){nfFalhou('link',msg);return}
+ nfAplicar(rows,'link')}
 function nfArquivo(){const inp=document.createElement('input');inp.type='file';inp.accept='.xml,.pdf,image/*,text/xml,application/pdf';
  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const n=f.name.toLowerCase();
   if(/\.xml$/.test(n)||/xml/.test(f.type)){nfAplicar(nfXML(await f.text()),'arq');return}
@@ -776,7 +783,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  else if(a==='nflink'){e.stopPropagation();const v=($('#nfurl')||{}).value;close();nfLink(v)}
  else if(a==='nffile'){e.stopPropagation();nfArquivo()}
  else if(a==='nfqr'){e.stopPropagation();close();nfQR()}
- else if(a==='nftxt'){e.stopPropagation();const v=($('#nftxt')||{}).value||'';close();nfAplicar(/<det[\s>]|<nfeProc/.test(v)?nfXML(v):/<html|<table|class="txtTit/i.test(v)?nfHTML(v):nfTexto(v),'texto')}
+ else if(a==='nftxt'){e.stopPropagation();const v=($('#nftxt')||{}).value||'';close();if(/^\s*\S*https?:\/\/\S+\s*$/.test(v)||(/https?:\/\/\S+\.gov\.br/i.test(v)&&!/C[óo]digo|Qtde|qCom/i.test(v))){nfLink(v);return}nfAplicar(/<det[\s>]|<nfeProc/.test(v)?nfXML(v):/<html|<table|class="txtTit/i.test(v)?nfHTML(v):nfTexto(v),'texto')}
  else if(a==='nfundo'){e.stopPropagation();if(NFUNDO){S.compras.items=JSON.parse(NFUNDO);NFUNDO=null;save('compras');render();toast('Importação desfeita')}close()}
  else if(a==='nfok'){e.stopPropagation();close()}},true);
 render();
