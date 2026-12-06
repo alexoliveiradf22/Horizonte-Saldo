@@ -1693,7 +1693,7 @@ function openBus(){
   if(!REMOTE){const a=document.querySelector('a.bus-link');if(a)window.open(a.href,'_blank');return}
   if(!TOKEN){toast('entre na sua conta primeiro');return}
   const w=$('#busw'),f=$('#busf');
-  if(!f.getAttribute('src')||f.dataset.conta!==HZ.conta()){f.dataset.conta=HZ.conta();f.src='bussola.html?v=1#embed'}
+  if(!f.getAttribute('src')||f.dataset.conta!==HZ.conta()){f.dataset.conta=HZ.conta();f.src='bussola.html?v='+Date.now()+'#embed' /* sempre a versão mais nova do GitHub */}
   w.hidden=false;document.documentElement.style.overflow='hidden';
   if(location.hash!=='#bussola')try{history.pushState(null,'','#bussola')}catch(e){location.hash='bussola'}}
 function closeBus(reset){
