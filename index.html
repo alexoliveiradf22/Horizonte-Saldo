@@ -1157,7 +1157,7 @@ function dueDate(k,c){
   const t=new Date(y,m,1,12),y2=t.getFullYear(),m2=t.getMonth();
   return key(new Date(y2,m2,Math.min(c.v,dim(y2,m2)),12))}
 function recomputeVenc(){const c=cardOf(F.card);F.venc=c?dueDate(F.date,c):null}
-function cardRow(){if(F.cat!==4)return '';const c=cardOf(F.card);return `<button class="row" data-a="sh-card"><b class="g">${IC.card}</b><span>${c?esc(c.n):'escolha um cartão'}</span><em>${IC.chev}</em></button>`}
+function cardRow(){if(F.cat!==4||F.id)return '';const c=cardOf(F.card);return `<button class="row" data-a="sh-card"><b class="g">${IC.card}</b><span>${c?esc(c.n):'escolha um cartão'}</span><em>${IC.chev}</em></button>`}
 function vencRow(){if(F.cat!==4||!F.card||!F.venc||F.id)return '';const d=parse(F.venc);return `<button class="row" data-a="sh-venc"><b class="g">${IC.cal}</b><span>vencimento</span><em>${pad(d.getDate())}/${pad(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)} ${IC.chev}</em></button>`}
 function fullName(){return ((S.profile.nome||'').trim()+' '+(S.profile.sobrenome||'').trim()).trim()||'usuário'}
 function mname(){$('#mname').textContent=fullName();if(typeof MOB!=='undefined'&&MOB&&view==='menu'&&typeof renderMenuM==='function')renderMenuM()}
