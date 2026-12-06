@@ -267,6 +267,19 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-
 .rp-l{flex:1;min-height:0;overflow-y:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 @media (min-width:900px){.cacts-m{display:none}}
 </style>
+<style>
+.nfb{flex:none;display:inline-flex;align-items:center;gap:6px;margin-left:6px}
+.nfb .ico{width:18px;height:18px}
+@media(max-width:1199px){.nfb .lb{display:none}}
+.nfm{margin:10px 18px 0;width:calc(100% - 36px)!important;display:flex;align-items:center;justify-content:center;gap:8px}
+@media(min-width:900px){.nfm{display:none}}
+.nfbox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.nfbox b{font-size:15px}.nfbox small{color:var(--ink2);font-size:13px;line-height:1.4}
+.nfbox textarea,.nfbox input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--bg);color:var(--ink)}
+.nfl{display:flex;gap:8px}.nfl input{flex:1;min-width:0}
+.nfres{max-height:46vh;overflow:auto;margin:6px 0}
+.nflb{grid-column:1/-1;margin:4px 0 0;color:var(--mut);font-size:13px}
+</style>
 <script>
 {
 /* =====================================================================
@@ -385,7 +398,7 @@ const CATS_D={cartao:'Cartão de crédito',financ:'Financiamento',emprest:'Empr�
 const ST={acabou:{t:'acabou',c:'var(--bad)'},pouco:{t:'tem pouco',c:'var(--warn)'},ok:{t:'em casa',c:'var(--ok)'}};
 const stOf=i=>i.status||'ok';
 const setSt=(i,st)=>{i.status=st;i.onList=st!=='ok';i.cart=false;if(st==='ok'){i.buyQty=0;if(+i.ideal>0)i.stock=Math.max(+i.stock||0,+i.ideal)}else if(st==='acabou')i.stock=0};
-const det=i=>[i.marca,i.tam,i.emb,i.onde?'fica '+i.onde:''].map(v=>String(v||'').trim()).filter(Boolean);
+const det=i=>[i.marca,i.tam,i.emb,i.onde?'fica '+i.onde:'',i.price?'R$ '+num(i.price)+(i.unit?'/'+i.unit:''):''].map(v=>String(v||'').trim()).filter(Boolean);
 const lista=()=>S.compras.items.filter(i=>stOf(i)!=='ok');
 const UNITS=['un','kg','g','L','ml','pct','cx','dz','rolo','lata','garrafa'];
 const cats=()=>[...new Set(['Mercado','Hortifruti','Açougue','Padaria','Limpeza','Higiene','Farmácia','Pet',...S.compras.items.map(i=>i.cat).filter(Boolean)])];
@@ -442,10 +455,10 @@ V_.casa=()=>{const T=tab.casa;let body='',sqH='';const R0=S.cardapio.recipes;
      <div class="tx" data-open="item:${i.id}"><b>${esc(i.name)}</b><small>${det(i).map(esc).join(' · ')||'toque para anotar marca e tamanho'}</small></div>
      <div class="it2-a"><button class="tag ${st==='pouco'?'on':''}" style="--c:var(--warn)" data-st2="${i.id}:${st==='pouco'?'ok':'pouco'}">${st==='pouco'?'tem pouco':'Tem pouco'}</button><button class="tag ${st==='acabou'?'on':''}" style="--c:var(--bad)" data-st2="${i.id}:${st==='acabou'?'ok':'acabou'}">${st==='acabou'?'acabou':'Acabou'}</button>${st!=='ok'?`<button class="ib" data-st2="${i.id}:ok" aria-label="Voltar para em casa">${I('undo')}</button>`:''}</div></div>`}).join('')||`<div class="empty">Nenhum item aqui.</div>`}</div>
    ${flt?`<button class="btn wide vt" data-flt="${flt}">Ver todos os itens</button>`:''}
-   <form class="new" data-qa><input id="qa" placeholder="Novo item em casa (ex.: amaciante)" autocomplete="off" enterkeyhint="done"><button class="btn pri" type="submit">Adicionar</button></form></div></div>`}
+   <form class="new" data-qa><input id="qa" placeholder="Novo item em casa (ex.: amaciante)" autocomplete="off" enterkeyhint="done"><button class="btn pri" type="submit">Adicionar</button></form><button class="btn wide nfm" data-a="nfimp">${I('file')} Importar nota fiscal</button></div></div>`}
  if(T==='cardapio'){const R=S.cardapio.recipes,W=S.cardapio.week,hj=(today().getDay()+6)%7;
   body=DIAS.map((d,di)=>`<div class="day ${di===hj?'hj':''}"><b>${d}</b><div>${MEALS.map(([mk,ml])=>{const r=R.find(x=>x.id===W[di+'-'+mk]);return `<div class="meal" data-meal="${di}-${mk}"><span>${ml}</span><em class="${r?'':'v'}">${r?esc(r.name):'escolher…'}</em></div>`}).join('')}</div></div>`).join('')}
- return `<div class="stk">`+topBar('Casa')+`<div class="seg">${[['lista','Mercado'],['cardapio','Cardápio']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="casa:${k}">${t}</button>`).join('')}</div>${T==='lista'?`<form class="new newtop" data-qa><input placeholder="Novo item em casa (ex.: amaciante)" autocomplete="off" enterkeyhint="done" aria-label="Novo item"><button class="btn pri" type="submit">Adicionar</button></form>`:''}${T==='cardapio'?`<div class="cacts"><button class="btn sm" data-a="needs" title="Ingredientes da semana para a lista" aria-label="Ingredientes da semana para a lista">${I('cart')}<span class="lb">Ingredientes → lista</span></button><a class="btn sm" href="https://wa.me/?text=${encodeURIComponent(cardText())}" target="_blank" rel="noopener" title="Mandar no WhatsApp" aria-label="Mandar no WhatsApp">${I('chat')}<span class="lb">WhatsApp</span></a><button class="btn sm pri" data-new="receita" title="Nova receita" aria-label="Nova receita">${I('plus')}<span class="lb">Nova receita</span></button></div>
+ return `<div class="stk">`+topBar('Casa')+`<div class="seg">${[['lista','Mercado'],['cardapio','Cardápio']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="casa:${k}">${t}</button>`).join('')}</div>${T==='lista'?`<form class="new newtop" data-qa><input placeholder="Novo item em casa (ex.: amaciante)" autocomplete="off" enterkeyhint="done" aria-label="Novo item"><button class="btn pri" type="submit">Adicionar</button><button class="btn nfb" type="button" data-a="nfimp" title="Importar nota fiscal" aria-label="Importar nota fiscal">${I('file')}<span class="lb">Importar nota</span></button></form>`:''}${T==='cardapio'?`<div class="cacts"><button class="btn sm" data-a="needs" title="Ingredientes da semana para a lista" aria-label="Ingredientes da semana para a lista">${I('cart')}<span class="lb">Ingredientes → lista</span></button><a class="btn sm" href="https://wa.me/?text=${encodeURIComponent(cardText())}" target="_blank" rel="noopener" title="Mandar no WhatsApp" aria-label="Mandar no WhatsApp">${I('chat')}<span class="lb">WhatsApp</span></a><button class="btn sm pri" data-new="receita" title="Nova receita" aria-label="Nova receita">${I('plus')}<span class="lb">Nova receita</span></button></div>
    <div class="cacts-m"><button class="btn sm" data-a="needs" aria-label="Ingredientes da semana para a lista">${I('cart')}<span>Para a lista</span></button><a class="btn sm" href="https://wa.me/?text=${encodeURIComponent(cardText())}" target="_blank" rel="noopener">${I('chat')}<span>WhatsApp</span></a><button class="btn sm" data-a="recs">${I('book')}<span>Receitas</span></button></div>`:''}</div>${T==='lista'?`<aside class="side3">${sqH.replace('class="sq"','class="sq sqv"')}</aside>`:`<aside class="side3 siderec">${recH}</aside>`}${T==='lista'?body:`<div class="one">${body}</div>`}`};
 
 V_.agenda=()=>{const T=tab.agenda;let body='';
@@ -556,13 +569,15 @@ function drawItem(pg,x){const st=stOf(x);
  <div class="box fl">${CAMPOS.map(([k,l,ph])=>`<label><span>${l}</span><input data-f="${k}" value="${esc(x[k]||'')}" placeholder="${ph}"></label>`).join('')}
   <label><span>Categoria</span><select data-f="cat">${cats().map(c=>`<option ${c===x.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
   <label><span>Unidade</span><select data-f="unit">${UNITS.map(u=>`<option ${u===x.unit?'selected':''}>${u}</option>`).join('')}</select></label>
-  <label><span>Preço</span><input data-f="price" inputmode="decimal" value="${x.price?num(x.price):''}" placeholder="Ex.: 12,90"></label></div>
+  <label><span>Preço</span><input data-f="price" inputmode="decimal" value="${x.price?num(x.price):''}" placeholder="Ex.: 12,90"></label>
+  <label><span>Quantidade comprada</span><input data-f="qtd" inputmode="decimal" value="${x.qtd?num(x.qtd):''}" placeholder="Ex.: 2"></label>
+  <label><span>Nome na nota</span><input data-f="nota" value="${esc(x.nota||'')}" placeholder="Ex.: ARROZ TP1 5KG"></label>${x.lastBuy?`<p class="nflb">Última compra: ${fd(parse(x.lastBuy))}${x.price?` · R$ ${num(x.price)}${x.unit?'/'+esc(x.unit):''}`:''}</p>`:''}</div>
  <button class="btn wide del" data-a="pgdel">Apagar item</button></div>
  <div class="pg-bot"><button class="btn wide big" data-a="pgbuy">${I('check')} ${st==='ok'?'Voltar':'Comprei'}</button></div>`}
 const pgItem=()=>{const p=document.querySelector('.pg:not(.rp)');return p&&find('item',p.dataset.id)};
 let pgT=null;
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f,x=f&&pgItem();if(!x)return;let v=e.target.value;
- if(f==='price')v=money(v)||0;if(f==='name'){if(!v.trim())return;v=v.trim()}x[f]=v;lsSet('compras',S.compras);clearTimeout(pgT);pgT=setTimeout(()=>save('compras'),600)});
+ if(f==='price'||f==='qtd')v=money(v)||0;if(f==='name'){if(!v.trim())return;v=v.trim()}x[f]=v;lsSet('compras',S.compras);clearTimeout(pgT);pgT=setTimeout(()=>save('compras'),600)});
 document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f==='cat'||f==='unit'){const x=pgItem();if(x){x[f]=e.target.value;save('compras')}}});
 const pgClose=()=>{const wasItem=!!document.querySelector('.pg:not(.rp)');document.querySelectorAll('.pg').forEach(p=>p.remove());clearTimeout(pgT);if(wasItem)save('compras');render()};
 window.addEventListener('popstate',()=>{if(document.querySelector('.pg'))pgClose()});
@@ -678,6 +693,92 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document
 /* valores negativos sempre em vermelho */
 const negPaint=root=>{(root||document).querySelectorAll('b,small,span,em,strong,div.kv b').forEach(e=>{if(e.children.length)return;if(/^\s*-\s?R\$/.test(e.textContent)||/[·(]\s*-\s?R\$/.test(e.textContent)){e.classList.add('neg');e.classList.remove('pos')}})};
 new MutationObserver(()=>{clearTimeout(negPaint.t);negPaint.t=setTimeout(()=>negPaint(),0)}).observe(document.body,{childList:true,subtree:true});
+/* ---------- importar nota fiscal (NFC-e): link/QR, XML, PDF, foto ou texto ---------- */
+['fardo','bandeja'].forEach(u=>{if(!UNITS.includes(u))UNITS.push(u)});
+const NFU={UN:'un',UND:'un',UNID:'un',UNI:'un',PC:'un','PÇ':'un',PCA:'un',KG:'kg',KGS:'kg',G:'g',GR:'g',L:'L',LT:'L',LTS:'L',LITRO:'L',ML:'ml',PCT:'pct',PT:'pct',PAC:'pct',PACOTE:'pct',SC:'pct',SACO:'pct',CX:'cx',CXA:'cx',CAIXA:'cx',DZ:'dz',DUZIA:'dz',RL:'rolo',ROLO:'rolo',LATA:'lata',LA:'lata',GF:'garrafa',GFA:'garrafa',GARRAFA:'garrafa',FD:'fardo',FARDO:'fardo',BD:'bandeja',BDJ:'bandeja',BANDEJA:'bandeja'};
+const nfUn=u=>{u=String(u||'').trim().toUpperCase().replace(/[^A-ZÇ]/g,'');return NFU[u]||(u?u.toLowerCase():'')};
+const nfN=v=>{v=String(v==null?'':v).replace(/[^\d.,-]/g,'');if(!v)return 0;return +(/,/.test(v)?v.replace(/\./g,'').replace(',','.'):v)||0};
+const nfKey=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const nfNome=s=>{s=String(s||'').replace(/\s+/g,' ').trim().toLowerCase();return s.replace(/(^|\s)\S/g,m=>m.toUpperCase())};
+const nfRow=(d,q,u,v,t)=>{d=String(d||'').replace(/^\s*\d{1,3}\s+(\d{6,14}\s+)?/,'').replace(/\s+/g,' ').trim();q=nfN(q)||1;v=nfN(v);t=nfN(t);if(!v&&t)v=t/q;if(!d||d.length<2||!(v>0))return null;return {d,q,u:nfUn(u),v:Math.round(v*100)/100}};
+
+function nfXML(t){const x=new DOMParser().parseFromString(t,'text/xml'),g=(p,n)=>{const e=p.getElementsByTagName(n)[0];return e?e.textContent:''};
+ return [...x.getElementsByTagName('det')].map(d=>{const p=d.getElementsByTagName('prod')[0]||d;return nfRow(g(p,'xProd'),g(p,'qCom'),g(p,'uCom'),g(p,'vUnCom'),g(p,'vProd'))}).filter(Boolean)}
+function nfHTML(h){const doc=new DOMParser().parseFromString(h,'text/html');const out=[];
+ doc.querySelectorAll('.txtTit,.txtTit2').forEach(e=>{if(e.querySelector('.valor')||/^\s*vl\.?\s*total/i.test(e.textContent))return;const c=e.closest('tr')||e.parentElement;if(!c)return;const q=s=>{const k=c.querySelector(s);return k?k.textContent:''};
+  const r=nfRow(e.textContent,q('.Rqtd').replace(/qtde\.?:?/i,''),q('.RUN').replace(/un:?/i,''),q('.RvlUnit').replace(/vl\.?\s*unit\.?:?/i,''),q('.valor'));if(r)out.push(r)});
+ if(out.length)return out;
+ const tb=[...doc.querySelectorAll('tr')].map(tr=>[...tr.children].map(td=>td.textContent.replace(/\s+/g,' ').trim()).join('\t')).join('\n');
+ return nfTexto(tb).length?nfTexto(tb):nfTexto(doc.body?doc.body.innerText||doc.body.textContent:'')}
+const NUM='(\\d{1,3}(?:\\.\\d{3})*,\\d{2,4}|\\d+(?:[.,]\\d{1,4})?)',UNRX='(UN|UND|UNID|KG|KGS|G|GR|L|LT|ML|PC|PCT|PT|CX|DZ|FD|BD|GF|RL|SC|LATA)';
+function nfTexto(t){t=String(t||'').replace(/\r/g,'');const L=t.split('\n').map(s=>s.trim()).filter(Boolean),out=[];
+ /* 1) tabela com cabeçalho (descrição, quantidade, unidade, valor) separada por tab, ; ou | */
+ const sep=L.some(l=>l.includes('\t'))?'\t':L.filter(l=>l.includes(';')).length>1?';':L.filter(l=>l.includes('|')).length>1?'|':null;
+ if(sep){const hi=L.findIndex(l=>/descri/i.test(l)&&/(qtd|quant|qtde)/i.test(l));if(hi>=0){const H=L[hi].split(sep).map(nfKey),f=re=>H.findIndex(h=>re.test(h));
+   const cD=f(/descri|produto/),cQ=f(/^qt|quant/),cU=f(/^un|unid|medida/),cV=f(/unit/)>=0?f(/unit/):f(/valor|preco|vl/),cT=f(/total/);
+   L.slice(hi+1).forEach(l=>{const c=l.split(sep);const r=nfRow(c[cD],c[cQ],c[cU],cV>=0&&cV!==cT?c[cV]:'',cT>=0?c[cT]:'');if(r)out.push(r)});if(out.length)return out}}
+ /* 2) formato do portal da Sefaz: "DESCRIÇÃO (Código: 123) Qtde.: 2 UN: KG Vl. Unit.: 3,49 Vl. Total 6,98" */
+ const J=L.join('\n');const rx=/([^\n]*?)\s*\(\s*C[óo]d(?:igo)?\.?\s*:?\s*[\w.-]*\s*\)([\s\S]*?)(?=\(\s*C[óo]d(?:igo)?\.?\s*:|$)/gi;let m;
+ while((m=rx.exec(J))){let d=m[1].trim();if(!d){const pre=J.slice(0,m.index).trim().split('\n');d=pre[pre.length-1]||''}const b=m[2].replace(/\n/g,' ');
+  const g=r=>{const k=b.match(r);return k?k[1]:''};const r=nfRow(d.replace(/vl\.?\s*total\s*[\d.,]+\s*$/i,''),g(/Qtde?\.?\s*:?\s*([\d.,]+)/i),g(/UN\s*:\s*([A-Za-zÇç]+)/),g(/Unit\.?\s*:?\s*([\d.,]+)/i),g(/Total\s*:?\s*R?\$?\s*([\d.,]+)/i));if(r)out.push(r)}
+ if(out.length)return out;
+ /* 3) cupom impresso / foto: "001 789123 ARROZ 5KG 1 UN X 25,90 25,90" (numa linha ou com a descrição na linha de cima) */
+ const one=new RegExp('^(.+?)\\s+'+NUM+'\\s*'+UNRX+'\\.?\\s*[xX*]\\s*'+NUM+'(?:\\s+'+NUM+')?\\s*\\S?$','i'),two=new RegExp('^'+NUM+'\\s*'+UNRX+'\\.?\\s*[xX*]\\s*'+NUM+'(?:\\s+'+NUM+')?','i');
+ L.forEach((l,i)=>{let k=l.match(one);if(k&&/[a-z]{2}/i.test(k[1])){const r=nfRow(k[1],k[2],k[3],k[4],k[5]);if(r){out.push(r);return}}k=l.match(two);if(k&&i>0){const r=nfRow(L[i-1],k[1],k[2],k[3],k[4]);if(r)out.push(r)}});
+ return out}
+
+const nfLoad=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`)){const w=()=>ok();setTimeout(w,50);return}const s=document.createElement('script');s.src=src;s.onload=()=>ok();s.onerror=()=>no(new Error('sem internet para carregar o leitor'));document.head.appendChild(s)});
+async function nfPDF(file){await nfLoad('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const pdf=await L.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let txt='';
+ for(let p=1;p<=pdf.numPages;p++){const c=await (await pdf.getPage(p)).getTextContent();const rows={};c.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it)});
+  Object.keys(rows).sort((a,b)=>b-a).forEach(y=>{txt+=rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ').replace(/\s+/g,' ')+'\n'})}
+ return txt}
+async function nfFoto(file){await nfLoad('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const r=await Tesseract.recognize(file,'por');return r.data.text}
+
+let NFUNDO=null;window.__bus={S:()=>S};
+function nfAplicar(rows,orig){if(!rows.length){nfFalhou(orig);return}
+ NFUNDO=JSON.stringify(S.compras.items);const hoje=iso(today());const up=[],nv=[];
+ rows.forEach(r=>{const k=nfKey(r.d);let x=S.compras.items.find(i=>(i.nfKeys||[]).includes(k)||nfKey(i.nota)===k||nfKey(i.name)===k);
+  if(!x){/* item genérico da lista (ex.: "Detergente") com a nota começando pelo mesmo nome (ex.: "DETERGENTE YPE 500ML") */const c=S.compras.items.filter(i=>{const n=nfKey(i.name);return n.length>=4&&!up.includes(i)&&(k+' ').startsWith(n+' ')}).sort((a,b)=>nfKey(b.name).length-nfKey(a.name).length);x=c[0]}
+  if(x){x.price=r.v;if(r.u)x.unit=r.u;x.qtd=r.q;x.lastBuy=hoje;if(!x.nota)x.nota=r.d;x.nfKeys=[...new Set([...(x.nfKeys||[]),k])];setSt(x,'ok');up.push(x)}
+  else{x={id:uid(),name:nfNome(r.d),nota:r.d,nfKeys:[k],unit:r.u||'un',price:r.v,qtd:r.q,lastBuy:hoje,cat:(typeof guessCat==='function'&&guessCat(r.d))||'Mercado',status:'ok',created:hoje};S.compras.items.push(x);nv.push(x)}});
+ save('compras');render();
+ const tot=rows.reduce((s,r)=>s+r.v*r.q,0);
+ sheet(`<h2>Nota importada</h2><p class="lead">${rows.length} ${rows.length===1?'produto':'produtos'} · total R$ ${num(tot)}<br>${up.length} ${up.length===1?'atualizado':'atualizados'} · ${nv.length} ${nv.length===1?'novo':'novos'}. Todos ficaram como “tem bastante”.</p>
+  <div class="nfres">${[...up.map(x=>[x,'atualizado']),...nv.map(x=>[x,'novo'])].map(([x,t])=>`<div class="row" data-open="item:${x.id}"><div class="tx"><b>${esc(x.name)}</b><small>${num(x.qtd)} ${esc(x.unit)} × R$ ${num(x.price)} · ${t}${x.nota&&nfKey(x.nota)!==nfKey(x.name)?' · nota: '+esc(x.nota):''}</small></div></div>`).join('')}</div>
+  <div class="acts"><button class="btn" data-a="nfundo">Desfazer</button><button class="btn pri" data-a="nfok">Pronto</button></div>
+  <p class="lead" style="padding-top:0">Dica: abra um item para trocar o nome. O “nome na nota” fica guardado para a próxima importação achar o mesmo item.</p>`)}
+function nfFalhou(orig){sheet(`<h2>Não achei produtos</h2><p class="lead">Não consegui ler os produtos ${orig==='link'?'pela página da nota':orig==='foto'?'nessa foto':'nesse arquivo'}. ${orig==='foto'?'Tente uma foto bem reta e com luz, ou ':''}Abra a página da nota (pelo QR Code), copie a lista de produtos e cole no campo de texto da importação.</p><div class="acts"><button class="btn pri" data-a="nfimp">Tentar de novo</button></div>`)}
+
+function nfSheet(){const bd='BarcodeDetector' in window;
+ sheet(`<h2>Importar nota fiscal</h2><p class="lead">Os produtos da nota entram no Mercado: o que já existe tem preço, unidade e quantidade atualizados e fica “tem bastante”; o que não existe vira item novo.</p>
+ <div class="nfbox"><b>Link do QR Code</b><small>Aponte a câmera do celular para o QR Code do cupom, abra o link e copie o endereço da página.</small><div class="nfl"><input id="nfurl" inputmode="url" placeholder="https://… (link da nota)" autocomplete="off"><button class="btn pri" data-a="nflink">Ler</button></div>${bd?`<button class="btn wide" data-a="nfqr">${I('camera')} Ler QR Code com a câmera</button>`:''}</div>
+ <div class="nfbox"><b>Arquivo</b><small>XML ou PDF da nota, ou foto do cupom (foto é menos precisa).</small><button class="btn wide" data-a="nffile">${I('file')} Escolher XML, PDF ou foto</button></div>
+ <div class="nfbox"><b>Colar texto</b><small>Copie a lista de produtos da página da nota (ou uma tabela com descrição, quantidade, unidade e valor) e cole aqui.</small><textarea id="nftxt" rows="5" placeholder="Cole aqui"></textarea><button class="btn wide pri" data-a="nftxt">Importar texto</button></div>`)}
+
+async function nfLink(u){u=String(u||'').trim();const m=u.match(/https?:\/\/\S+/);if(!m){toast('Cole o link da nota');return}u=m[0];
+ toast('Lendo a nota…');let html='';
+ if(hasSrv()){const r=await HZP.api('notaLer',{token:HZP.token(),url:u});if(r&&r.ok)html=r.html||'';else if(r&&r.erro&&!/inválida/.test(r.erro)){toast(r.erro)}else if(r&&/inválida/.test(r.erro||''))toast('Atualize o Codigo.gs no Apps Script para ler links')}
+ if(!html){try{const r=await fetch(u);html=await r.text()}catch(e){}}
+ if(!html){nfFalhou('link');return}
+ nfAplicar(nfHTML(html),'link')}
+function nfArquivo(){const inp=document.createElement('input');inp.type='file';inp.accept='.xml,.pdf,image/*,text/xml,application/pdf';
+ inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const n=f.name.toLowerCase();
+  if(/\.xml$/.test(n)||/xml/.test(f.type)){nfAplicar(nfXML(await f.text()),'arq');return}
+  if(/\.pdf$/.test(n)||/pdf/.test(f.type)){toast('Lendo o PDF…');nfAplicar(nfTexto(await nfPDF(f)),'arq');return}
+  if(/^image\//.test(f.type)){close();toast('Lendo a foto… pode levar até 1 minuto');nfAplicar(nfTexto(await nfFoto(f)),'foto');return}
+  const t=await f.text();nfAplicar(/<nfeProc|<NFe|<det /.test(t)?nfXML(t):nfTexto(t),'arq')}catch(e){toast('Não consegui ler: '+(e.message||e))}};inp.click()}
+function nfQR(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.capture='environment';
+ inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const b=await createImageBitmap(f);const c=await new BarcodeDetector({formats:['qr_code']}).detect(b);if(!c.length){toast('Não achei o QR Code na foto');return}nfLink(c[0].rawValue)}catch(e){toast('Não consegui ler o QR Code')}};inp.click()}
+
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='nfimp'){e.stopPropagation();nfSheet()}
+ else if(a==='nflink'){e.stopPropagation();const v=($('#nfurl')||{}).value;close();nfLink(v)}
+ else if(a==='nffile'){e.stopPropagation();nfArquivo()}
+ else if(a==='nfqr'){e.stopPropagation();close();nfQR()}
+ else if(a==='nftxt'){e.stopPropagation();const v=($('#nftxt')||{}).value||'';close();nfAplicar(/<det[\s>]|<nfeProc/.test(v)?nfXML(v):/<html|<table|class="txtTit/i.test(v)?nfHTML(v):nfTexto(v),'texto')}
+ else if(a==='nfundo'){e.stopPropagation();if(NFUNDO){S.compras.items=JSON.parse(NFUNDO);NFUNDO=null;save('compras');render();toast('Importação desfeita')}close()}
+ else if(a==='nfok'){e.stopPropagation();close()}},true);
 render();
 if(HZP)initServer();
 }
