@@ -155,7 +155,7 @@ input,select,textarea{font:inherit;font-size:16px;color:inherit}
 .sy{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;align-self:center;opacity:.8}.sy.busy{background:var(--warn)}.sy.off{background:var(--bad)}
 .mk-b{display:flex;gap:8px;margin-top:12px}.mk-b .lt2{margin-top:0;flex:1}.mk-b .lk{flex:none;width:52px;padding:0}
 .acts .btn.wide{width:100%}
-.neg{color:var(--bad)!important}.hero .neg,.mk .neg,.foot .neg{color:#ff7b6b!important}
+.neg{color:var(--bad)!important}.pos{color:var(--ok)}.hero .neg,.mk .neg,.foot .neg{color:#ff7b6b!important}
 </style>
 <style>
 /* computador: menu à esquerda, conteúdo em duas colunas, janelas no centro */
@@ -288,6 +288,8 @@ function proximos(){const L=[];
  return L.filter(x=>x.d).sort((a,b)=>a.d-b.d)}
 const patr=()=>{const a=S.patrimonio.items.filter(i=>i.kind==='ativo').reduce((s,i)=>s+(+i.value||0),0)+(S.patrimonio.includeGoals!==false?S.metas.items.filter(g=>!g.bought).reduce((s,g)=>s+(+g.saved||0),0):0);
  const d=dividas().reduce((s,i)=>s+debtLeft(i),0);return{a,d,l:a-d}};
+/* cores de valor: positivo verde, negativo vermelho, zero normal */
+const sg=v=>v>0?'pos':v<0?'neg':'';
 const EVT={aniversario:'Aniversário',casamento:'Casamento',viagem:'Viagem',consulta:'Consulta',festa:'Festa',outro:'Evento'};
 const CATS_A={conta:'Conta / dinheiro',invest:'Investimentos',imovel:'Imóveis',veiculo:'Veículos',eletro:'Eletrônicos e eletros',moveis:'Móveis',bens:'Outros bens',receber:'A receber'};
 const CATS_D={cartao:'Cartão de crédito',financ:'Financiamento',emprest:'Empréstimo',outras:'Outras dívidas'};
@@ -326,16 +328,16 @@ V_.hoje=()=>{const t=today(),L=proximos(),late=L.filter(x=>diff(x.d)<0),now=L.fi
  ${grp('Atrasado',late)}${grp('Próximos 7 dias',now)}${grp('Depois',later)}
  ${!L.length?`<div class="empty">Nada pendente. Use o + para criar uma tarefa, meta ou evento.</div>`:''}</div></div>`};
 
-V_.dinheiro=()=>{const p=patr(),T=tab.dinheiro;let body='';
+V_.dinheiro=()=>{const p=patr(),T=tab.dinheiro,pm=dividas().filter(parc).reduce((s,i)=>s+(+i.inst||0),0);let body='';
  if(T==='metas'){const ab=S.metas.items.filter(g=>!g.bought).sort((a,b)=>(parse(a.deadline)||9e15)-(parse(b.deadline)||9e15)),cp=S.metas.items.filter(g=>g.bought).sort((a,b)=>String(b.boughtDate||'').localeCompare(String(a.boughtDate||'')));
   body=(ab.length?ab.map(g=>{const tg=+g.target||0,sv=+g.saved||0,pc=tg?Math.min(100,sv/tg*100):0,n=vezes(g.deadline),f=Math.max(0,tg-sv);
    return `<div class="row" data-open="meta:${g.id}"><div class="dot acc">${I('target')}</div><div class="tx"><b>${esc(g.name)}</b><small>${g.deadline?`${fd(parse(g.deadline))} · `:'sem prazo · '}${f>0&&n?`${brl(f/n)}${n>1?` × ${n}`:''}`:f>0?`faltam ${brl(f)}`:'pronto para comprar'}</small><div class="bar ${pc>=100?'ok':''}"><i style="width:${pc}%"></i></div></div><div class="rt"><b>${brl(sv)}</b><small>de ${brl(tg)}</small></div></div>`}).join(''):`<div class="empty">Nenhuma meta. Toque em + para criar.</div>`)
    +(cp.length?`<div class="sec">Comprados<b>${cp.length}</b></div>`+cp.map(g=>`<div class="row" data-open="meta:${g.id}"><div class="dot ok">${I('task')}</div><div class="tx"><b>${esc(g.name)}</b><small>comprado em ${fd(parse(g.boughtDate))}</small></div><div class="rt"><b>${brl(g.target)}</b></div></div>`).join(''):'')}
- if(T==='bens'){const a=S.patrimonio.items.filter(i=>i.kind==='ativo').sort((x,y)=>(+y.value||0)-(+x.value||0));body=a.length?a.map(i=>`<div class="row" data-open="ativo:${i.id}"><div class="dot">${I('home')}</div><div class="tx"><b>${esc(i.name)}</b><small>${esc(CATS_A[i.cat]||'Bem')}${(i.anexos||[]).length?' · '+i.anexos.length+' anexo'+(i.anexos.length>1?'s':''):''}</small></div><div class="rt"><b>${brl(i.value)}</b></div></div>`).join(''):`<div class="empty">Nenhum bem cadastrado.</div>`}
+ if(T==='bens'){const a=S.patrimonio.items.filter(i=>i.kind==='ativo').sort((x,y)=>(+y.value||0)-(+x.value||0));body=a.length?a.map(i=>`<div class="row" data-open="ativo:${i.id}"><div class="dot">${I('home')}</div><div class="tx"><b>${esc(i.name)}</b><small>${esc(CATS_A[i.cat]||'Bem')}${(i.anexos||[]).length?' · '+i.anexos.length+' anexo'+(i.anexos.length>1?'s':''):''}</small></div><div class="rt"><b class="${sg(+i.value)}">${brl(i.value)}</b></div></div>`).join(''):`<div class="empty">Nenhum bem cadastrado.</div>`}
  if(T==='dividas'){const d=S.patrimonio.items.filter(i=>i.kind==='divida').sort((a,b)=>(a.status==='quitada')-(b.status==='quitada'));body=d.length?d.map(i=>{const q=i.status==='quitada',pc=parc(i)?(+i.paid||0)/(+i.n||1)*100:q?100:0;
-  return `<div class="row" data-open="divida:${i.id}"><div class="dot ${q?'ok':''}">${I('card')}</div><div class="tx"><b>${esc(i.name)}</b><small>${q?'quitada':parc(i)?`${+i.paid||0}/${i.n} pagas${debtNext(i)?' · vence '+fd(debtNext(i)):''}`:esc(CATS_D[i.cat]||'saldo')}</small>${parc(i)||q?`<div class="bar ok"><i style="width:${pc}%"></i></div>`:''}</div><div class="rt"><b>${brl(parc(i)?i.inst:i.value)}</b><small>${q?'':parc(i)?'por mês':'saldo'}</small></div></div>`}).join(''):`<div class="empty">Nenhuma dívida.</div>`}
- return topBar('Dinheiro')+`<div class="cols"><div class="colL"><div class="big"><span>Patrimônio líquido</span><b>${brl(p.l)}</b></div>
- <div class="kpis"><div><span>Bens</span><b>${brl(p.a)}</b></div><div><span>Dívidas</span><b>${brl(p.d)}</b></div><div><span>Parcelas/mês</span><b>${brl(dividas().filter(parc).reduce((s,i)=>s+(+i.inst||0),0))}</b></div></div>
+  return `<div class="row" data-open="divida:${i.id}"><div class="dot ${q?'ok':''}">${I('card')}</div><div class="tx"><b>${esc(i.name)}</b><small>${q?'quitada':parc(i)?`${+i.paid||0}/${i.n} pagas${debtNext(i)?' · vence '+fd(debtNext(i)):''}`:esc(CATS_D[i.cat]||'saldo')}</small>${parc(i)||q?`<div class="bar ok"><i style="width:${pc}%"></i></div>`:''}</div><div class="rt"><b class="${!q&&(+(parc(i)?i.inst:i.value)||0)>0?'neg':''}">${brl(parc(i)?i.inst:i.value)}</b><small>${q?'':parc(i)?'por mês':'saldo'}</small></div></div>`}).join(''):`<div class="empty">Nenhuma dívida.</div>`}
+ return topBar('Dinheiro')+`<div class="cols"><div class="colL"><div class="big"><span>Patrimônio líquido</span><b class="${sg(p.l)}">${brl(p.l)}</b></div>
+ <div class="kpis"><div><span>Bens</span><b class="${sg(p.a)}">${brl(p.a)}</b></div><div><span>Dívidas</span><b class="${p.d>0?'neg':''}">${brl(p.d)}</b></div><div><span>Parcelas/mês</span><b class="${pm>0?'neg':''}">${brl(pm)}</b></div></div>
  </div><div class="colR"><div class="seg">${[['metas','Metas'],['bens','Bens'],['dividas','Dívidas']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="dinheiro:${k}">${t}</button>`).join('')}</div>${body}</div></div>`};
 
 V_.casa=()=>{const T=tab.casa;let body='';
@@ -566,7 +568,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.querySe
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.querySelector('.ov,.pg'))render()});
 
 /* valores negativos sempre em vermelho */
-const negPaint=root=>{(root||document).querySelectorAll('b,small,span,em,strong,div.kv b').forEach(e=>{if(e.children.length)return;e.classList.toggle('neg',/^\s*-\s?R\$/.test(e.textContent)||/[·(]\s*-\s?R\$/.test(e.textContent))})};
+const negPaint=root=>{(root||document).querySelectorAll('b,small,span,em,strong,div.kv b').forEach(e=>{if(e.children.length)return;if(/^\s*-\s?R\$/.test(e.textContent)||/[·(]\s*-\s?R\$/.test(e.textContent)){e.classList.add('neg');e.classList.remove('pos')}})};
 new MutationObserver(()=>{clearTimeout(negPaint.t);negPaint.t=setTimeout(()=>negPaint(),0)}).observe(document.body,{childList:true,subtree:true});
 render();
 if(HZP)initServer();
