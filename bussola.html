@@ -186,6 +186,20 @@ input,select,textarea{font:inherit;font-size:16px;color:inherit}
 }
 @media (min-width:1300px){.cols{grid-template-columns:minmax(0,420px) minmax(0,1fr)}}
 </style>
+<style>
+/* cabeçalho fixo de cada aba; o resto rola por baixo */
+.stk{position:sticky;top:0;z-index:15;background:var(--bg);padding-bottom:8px;box-shadow:0 1px 0 var(--line)}
+.stk .hero{margin-bottom:4px}
+.colL{top:calc(var(--stkh,0px) + 12px)!important}
+.sec:first-child{padding-top:14px}
+@media (min-width:900px){
+ .stk{margin:0 -36px 0 -36px;padding:0 36px 10px}
+ .stk .hero{max-width:760px;margin-left:0;margin-right:0}.stk .big,.stk .kpis{margin-left:0;margin-right:0;max-width:760px}.stk .seg{margin-left:0}
+ .one{max-width:760px}.one>.sec{padding-left:10px;padding-right:10px}.one>.row{padding-left:10px;padding-right:10px;border-radius:12px;border-bottom-color:transparent}.one>.row:hover{background:var(--bg2)}
+ .one>.hab{padding-left:10px;flex-wrap:wrap}.one>.day>b{padding-left:10px}.one>.acts{padding-left:0;padding-right:0}
+ .cols{margin-top:6px}
+}
+</style>
 <script>
 {
 /* =====================================================================
@@ -322,11 +336,11 @@ const V_={};
 V_.hoje=()=>{const t=today(),L=proximos(),late=L.filter(x=>diff(x.d)<0),now=L.filter(x=>{const n=diff(x.d);return n>=0&&n<=7}),later=L.filter(x=>diff(x.d)>7).slice(0,8),p=patr(),li=lista();
  const h=new Date().getHours(),nm=(S.config.name||'').trim().split(/\s+/)[0],oi=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+(nm?', '+esc(nm):'');
  const grp=(tt,a)=>a.length?`<div class="sec">${tt}<b>${a.length}</b></div>${a.map(rowItem).join('')}`:'';
- return topBar(oi,t.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))
- +`<div class="cols"><div class="colL"><div class="hero"><div data-go="dinheiro" style="cursor:pointer"><span>Patrimônio líquido</span><b>${brl(p.l)}</b></div><div data-go="casa" style="cursor:pointer"><span>Próxima compra</span><b>${li.length} ${li.length===1?'item':'itens'}</b></div></div>
- ${S.habitos.items.length?`<div class="sec">Hábitos de hoje<b>${S.habitos.items.filter(x=>x.log&&x.log[iso(t)]).length}/${S.habitos.items.length}</b></div><div class="hab">${S.habitos.items.map(x=>`<button class="${x.log&&x.log[iso(t)]?'on':''}" data-hab="${x.id}"><i></i>${esc(x.name)}</button>`).join('')}</div>`:''}</div><div class="colR">
+ return `<div class="stk">`+topBar(oi,t.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))
+ +`<div class="hero"><div data-go="dinheiro" style="cursor:pointer"><span>Patrimônio líquido</span><b>${brl(p.l)}</b></div><div data-go="casa" style="cursor:pointer"><span>Próxima compra</span><b>${li.length} ${li.length===1?'item':'itens'}</b></div></div></div><div class="one">
+ ${S.habitos.items.length?`<div class="sec">Hábitos de hoje<b>${S.habitos.items.filter(x=>x.log&&x.log[iso(t)]).length}/${S.habitos.items.length}</b></div><div class="hab">${S.habitos.items.map(x=>`<button class="${x.log&&x.log[iso(t)]?'on':''}" data-hab="${x.id}"><i></i>${esc(x.name)}</button>`).join('')}</div>`:''}
  ${grp('Atrasado',late)}${grp('Próximos 7 dias',now)}${grp('Depois',later)}
- ${!L.length?`<div class="empty">Nada pendente. Use o + para criar uma tarefa, meta ou evento.</div>`:''}</div></div>`};
+ ${!L.length?`<div class="empty">Nada pendente. Use o + para criar uma tarefa, meta ou evento.</div>`:''}</div>`};
 
 V_.dinheiro=()=>{const p=patr(),T=tab.dinheiro,pm=dividas().filter(parc).reduce((s,i)=>s+(+i.inst||0),0);let body='';
  if(T==='metas'){const ab=S.metas.items.filter(g=>!g.bought).sort((a,b)=>(parse(a.deadline)||9e15)-(parse(b.deadline)||9e15)),cp=S.metas.items.filter(g=>g.bought).sort((a,b)=>String(b.boughtDate||'').localeCompare(String(a.boughtDate||'')));
@@ -336,9 +350,9 @@ V_.dinheiro=()=>{const p=patr(),T=tab.dinheiro,pm=dividas().filter(parc).reduce(
  if(T==='bens'){const a=S.patrimonio.items.filter(i=>i.kind==='ativo').sort((x,y)=>(+y.value||0)-(+x.value||0));body=a.length?a.map(i=>`<div class="row" data-open="ativo:${i.id}"><div class="dot">${I('home')}</div><div class="tx"><b>${esc(i.name)}</b><small>${esc(CATS_A[i.cat]||'Bem')}${(i.anexos||[]).length?' · '+i.anexos.length+' anexo'+(i.anexos.length>1?'s':''):''}</small></div><div class="rt"><b class="${sg(+i.value)}">${brl(i.value)}</b></div></div>`).join(''):`<div class="empty">Nenhum bem cadastrado.</div>`}
  if(T==='dividas'){const d=S.patrimonio.items.filter(i=>i.kind==='divida').sort((a,b)=>(a.status==='quitada')-(b.status==='quitada'));body=d.length?d.map(i=>{const q=i.status==='quitada',pc=parc(i)?(+i.paid||0)/(+i.n||1)*100:q?100:0;
   return `<div class="row" data-open="divida:${i.id}"><div class="dot ${q?'ok':''}">${I('card')}</div><div class="tx"><b>${esc(i.name)}</b><small>${q?'quitada':parc(i)?`${+i.paid||0}/${i.n} pagas${debtNext(i)?' · vence '+fd(debtNext(i)):''}`:esc(CATS_D[i.cat]||'saldo')}</small>${parc(i)||q?`<div class="bar ok"><i style="width:${pc}%"></i></div>`:''}</div><div class="rt"><b class="${!q&&(+(parc(i)?i.inst:i.value)||0)>0?'neg':''}">${brl(parc(i)?i.inst:i.value)}</b><small>${q?'':parc(i)?'por mês':'saldo'}</small></div></div>`}).join(''):`<div class="empty">Nenhuma dívida.</div>`}
- return topBar('Dinheiro')+`<div class="cols"><div class="colL"><div class="big"><span>Patrimônio líquido</span><b class="${sg(p.l)}">${brl(p.l)}</b></div>
+ return `<div class="stk">`+topBar('Dinheiro')+`<div class="big"><span>Patrimônio líquido</span><b class="${sg(p.l)}">${brl(p.l)}</b></div>
  <div class="kpis"><div><span>Bens</span><b class="${sg(p.a)}">${brl(p.a)}</b></div><div><span>Dívidas</span><b class="${p.d>0?'neg':''}">${brl(p.d)}</b></div><div><span>Parcelas/mês</span><b class="${pm>0?'neg':''}">${brl(pm)}</b></div></div>
- </div><div class="colR"><div class="seg">${[['metas','Metas'],['bens','Bens'],['dividas','Dívidas']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="dinheiro:${k}">${t}</button>`).join('')}</div>${body}</div></div>`};
+ <div class="seg">${[['metas','Metas'],['bens','Bens'],['dividas','Dívidas']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="dinheiro:${k}">${t}</button>`).join('')}</div></div><div class="one">${body}</div>`};
 
 V_.casa=()=>{const T=tab.casa;let body='';
  if(T==='lista'){const it=S.compras.items,ord={acabou:0,pouco:1,ok:2},srt=(a,b)=>ord[stOf(a)]-ord[stOf(b)]||String(a.name).localeCompare(String(b.name)),
@@ -359,7 +373,7 @@ V_.casa=()=>{const T=tab.casa;let body='';
   body=DIAS.map((d,di)=>`<div class="day ${di===hj?'hj':''}"><b>${d}</b><div>${MEALS.map(([mk,ml])=>{const r=R.find(x=>x.id===W[di+'-'+mk]);return `<div class="meal" data-meal="${di}-${mk}"><span>${ml}</span><em class="${r?'':'v'}">${r?esc(r.name):'escolher…'}</em></div>`}).join('')}</div></div>`).join('')
    +`<div class="acts"><button class="btn wide" data-a="needs">${I('cart')} Ingredientes da semana para a lista</button><button class="btn wide" data-a="cardshare">${I('chat')} Mandar o cardápio no WhatsApp</button></div>
    <div class="sec">Receitas<b>${R.length}</b></div>${R.map(r=>`<div class="row" data-open="receita:${r.id}"><div class="dot">${I('book')}</div><div class="tx"><b>${esc(r.name)}</b><small>${r.ing.length} ingredientes · rende ${r.yield}</small></div></div>`).join('')||`<div class="empty">Nenhuma receita. Use o + para criar.</div>`}`}
- return topBar('Casa')+`<div class="seg">${[['lista','Mercado'],['cardapio','Cardápio']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="casa:${k}">${t}</button>`).join('')}</div>${body}`};
+ return `<div class="stk">`+topBar('Casa')+`<div class="seg">${[['lista','Mercado'],['cardapio','Cardápio']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="casa:${k}">${t}</button>`).join('')}</div></div>${T==='lista'?body:`<div class="one">${body}</div>`}`};
 
 V_.agenda=()=>{const T=tab.agenda;let body='';
  if(T==='tarefas'){const p=S.tarefas.items.filter(x=>!x.done).sort((a,b)=>(parse(a.due)||9e15)-(parse(b.due)||9e15)),f=S.tarefas.items.filter(x=>x.done).sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||''))).slice(0,10);
@@ -370,9 +384,11 @@ V_.agenda=()=>{const T=tab.agenda;let body='';
  if(T==='habitos'){const t=today();body=S.habitos.items.map(x=>{let st=0,d=t;if(!(x.log||{})[iso(d)])d=addD(d,-1);while((x.log||{})[iso(d)]){st++;d=addD(d,-1)}const wk=[...Array(7)].map((_,i)=>addD(t,i-6));
   return `<div class="row" data-open="habito:${x.id}"><div class="dot acc">${I('fire')}</div><div class="tx"><b>${esc(x.name)}</b><small>${st?`${st} ${st===1?'dia':'dias'} seguidos`:'comece hoje'}</small></div><div class="rt" style="display:flex;gap:3px">${wk.map(d=>`<i style="width:9px;height:22px;border-radius:3px;display:block;background:${(x.log||{})[iso(d)]?'var(--acc)':'var(--bg2)'}"></i>`).join('')}</div></div>`}).join('')||`<div class="empty">Nenhum hábito.</div>`}
  if(T==='notas'){body=S.notas.items.slice().sort((a,b)=>(!!b.pinned-!!a.pinned)||String(b.updated||'').localeCompare(String(a.updated||''))).map(n=>`<div class="row" data-open="nota:${n.id}"><div class="dot">${I('note')}</div><div class="tx"><b>${esc(n.title||'Sem título')}</b><small>${esc(n.body||'')}</small></div></div>`).join('')||`<div class="empty">Nenhuma nota.</div>`}
- return topBar('Agenda')+`<div class="seg">${[['tarefas','Tarefas'],['eventos','Eventos'],['habitos','Hábitos'],['notas','Notas']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="agenda:${k}">${t}</button>`).join('')}</div>${body}`};
+ return `<div class="stk">`+topBar('Agenda')+`<div class="seg">${[['tarefas','Tarefas'],['eventos','Eventos'],['habitos','Hábitos'],['notas','Notas']].map(([k,t])=>`<button class="${T===k?'on':''}" data-tab="agenda:${k}">${t}</button>`).join('')}</div></div><div class="one">${body}</div>`};
 
-function render(){$('#app').innerHTML=V_[V]();
+const stkH=()=>{const k=document.querySelector('.stk');document.documentElement.style.setProperty('--stkh',(k?k.offsetHeight:0)+'px')};
+window.addEventListener('resize',stkH);
+function render(){$('#app').innerHTML=V_[V]();requestAnimationFrame(stkH);
  $('#nav').innerHTML=[['hoje','Hoje','hoje'],['dinheiro','Dinheiro','din']].map(([k,t,i])=>`<button class="${V===k?'on':''}" data-go="${k}">${I(i)}${t}</button>`).join('')+`<button class="plus" data-a="add" aria-label="Adicionar">${I('plus')}<span class="pl">Adicionar</span></button>`+[['casa','Casa','casa'],['agenda','Agenda','agenda']].map(([k,t,i])=>`<button class="${V===k?'on':''}" data-go="${k}">${I(i)}${t}</button>`).join('')}
 
 /* ---------- folhas ---------- */
